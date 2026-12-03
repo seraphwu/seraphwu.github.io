@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>尺寸佔位圖產生器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 工程製圖點陣畫布背景 */
+        .dot-grid-workspace {
+            background-color: #F4F5F7;
+            background-image: radial-gradient(#D1D5DB 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        /* 等寬數字對齊 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 移除數字輸入框預設上下箭頭以維持簡潔 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* 原生色票輸入框樣式重設 */
+        input[type="color"] {
+            -webkit-appearance: none;
+            appearance: none;
+            border: 1px solid #D1D5DB;
+            border-radius: 4px;
+            padding: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 2px;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 2px;
+        }
+
+        /* 克制扁平化滑桿 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 2px;
+            background: #D1D5DB;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            background: #111827;
+            margin-top: -5px;
+            border: 1px solid #111827;
+        }
+        input[type="range"]:focus::-webkit-slider-thumb {
+            outline: 2px solid #9CA3AF;
+            outline-offset: 1px;
+        }
+    </style>
+</head>
+<body class="bg-[#F4F5F7] text-[#111827] h-screen w-screen overflow-hidden flex flex-col lg:flex-row font-sans antialiased selection:bg-[#111827] selection:text-white">
+
+    <!-- 左側 / 底部：屬性檢視器面板 (Inspector Panel) -->
+    <aside class="w-full lg:w-[320px] xl:w-[340px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E4E9] flex flex-col max-h-[52vh] lg:max-h-screen z-10">
+        
+        <!-- 頂部工具標題列 -->
+        <div class="h-11 px-4 border-b border-[#E2E4E9] flex items-center justify-between shrink-0">
+            <span class="text-[13px] font-semibold tracking-tight text-[#111827]">尺寸佔位圖產生器</span>
+            <span id="aspectRatioLabel" class="font-mono text-[11px] text-[#6B7280] tabular-nums">9:16</span>
+        </div>
+
+        <!-- 可捲動參數表單區 -->
+        <div class="flex-1 overflow-y-auto divide-y divide-[#E2E4E9]">
+            
+            <!-- 區塊 1：畫布尺寸 -->
+            <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">畫布尺寸</span>
+                    <span class="font-mono text-[11px] text-[#9CA3AF]">PX</span>
+                </div>
+
+                <!-- 寬高輸入與互換按鈕 -->
+                <div class="grid grid-cols-[1fr_28px_1fr] gap-1.5 items-end">
+                    <div>
+                        <label for="widthInput" class="block text-[11px] text-[#6B7280] mb-1">寬度</label>
+                        <div class="relative">
+                            <input type="number" id="widthInput" value="1080" min="1" max="8192" step="1"
+                                class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[13px] text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                            <span class="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] text-[#9CA3AF] pointer-events-none">W</span>
+                        </div>
+                    </div>
+
+                    <button type="button" id="swapBtn" title="寬高互換"
+                        class="h-8 w-7 flex items-center justify-center border border-[#D1D5DB] rounded-[4px] bg-white text-[#4B5563] hover:text-[#111827] hover:border-[#111827] active:bg-[#F3F4F6] transition-colors">
+                        <span class="font-mono text-xs leading-none">⇄</span>
+                    </button>
+
+                    <div>
+                        <label for="heightInput" class="block text-[11px] text-[#6B7280] mb-1">高度</label>
+                        <div class="relative">
+                            <input type="number" id="heightInput" value="1920" min="1" max="8192" step="1"
+                                class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[13px] text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                            <span class="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] text-[#9CA3AF] pointer-events-none">H</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 常用比例預設按鈕 -->
+                <div class="pt-0.5">
+                    <div class="grid grid-cols-3 gap-1.5" id="presetContainer">
+                        <button type="button" data-w="1080" data-h="1080" class="preset-btn h-7 px-1.5 font-mono text-[11px] tabular-nums rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors">1080×1080</button>
+                        <button type="button" data-w="1080" data-h="1350" class="preset-btn h-7 px-1.5 font-mono text-[11px] tabular-nums rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors">1080×1350</button>
+                        <button type="button" data-w="1080" data-h="1440" class="preset-btn h-7 px-1.5 font-mono text-[11px] tabular-nums rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors">1080×1440</button>
+                        <button type="button" data-w="1080" data-h="1920" class="preset-btn h-7 px-1.5 font-mono text-[11px] tabular-nums rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors">1080×1920</button>
+                        <button type="button" data-w="1920" data-h="1080" class="preset-btn h-7 px-1.5 font-mono text-[11px] tabular-nums rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors">1920×1080</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 2：色彩配置 -->
+            <div class="p-4 space-y-3.5">
+                <span class="block text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">色彩</span>
+
+                <!-- 背景色 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="bgColorHex" class="text-[12px] text-[#374151]">背景色</label>
+                        <button type="button" id="randomBgBtn"
+                            class="h-5 px-2 text-[11px] font-medium text-[#374151] border border-[#D1D5DB] rounded-[4px] bg-white hover:border-[#111827] hover:text-[#111827] active:bg-[#F3F4F6] transition-colors">
+                            隨機
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="color" id="bgColorPicker" class="w-8 h-8 shrink-0">
+                        <input type="text" id="bgColorHex" maxlength="7" placeholder="#2C3E50"
+                            class="flex-1 h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[13px] uppercase text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                    </div>
+                </div>
+
+                <!-- 文字色 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="textColorHex" class="text-[12px] text-[#374151]">文字色</label>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-color="#FFFFFF" title="純白 #FFFFFF"
+                                class="text-color-preset w-5 h-5 rounded-[3px] border border-[#D1D5DB] bg-white hover:border-[#111827] transition-colors"></button>
+                            <button type="button" data-color="#111827" title="深黑 #111827"
+                                class="text-color-preset w-5 h-5 rounded-[3px] border border-[#111827] bg-[#111827] hover:opacity-80 transition-opacity"></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="color" id="textColorPicker" value="#FFFFFF" class="w-8 h-8 shrink-0">
+                        <input type="text" id="textColorHex" value="#FFFFFF" maxlength="7" placeholder="#FFFFFF"
+                            class="flex-1 h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[13px] uppercase text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 3：文字與排版 -->
+            <div class="p-4 space-y-3.5">
+                <span class="block text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">標示文字</span>
+
+                <!-- 自訂文字 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="customTextInput" class="text-[12px] text-[#374151]">自訂文字</label>
+                        <button type="button" id="resetTextBtn" class="text-[11px] text-[#6B7280] hover:text-[#111827] hidden">重設</button>
+                    </div>
+                    <input type="text" id="customTextInput" placeholder="1080 × 1920"
+                        class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#111827]">
+                </div>
+
+                <!-- 字級比例 (佔短邊百分比 5% - 25%) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="fontScaleSlider" class="text-[12px] text-[#374151]">字級比例</label>
+                        <span id="fontScaleValue" class="font-mono text-[11px] text-[#111827] tabular-nums">10%</span>
+                    </div>
+                    <input type="range" id="fontScaleSlider" min="5" max="25" value="10" step="1" class="w-full">
+                </div>
+
+                <!-- 顯示比例副標開關 -->
+                <div class="pt-0.5 flex items-center justify-between">
+                    <label for="showRatioToggle" class="text-[12px] text-[#374151] cursor-pointer select-none">附加比例副標</label>
+                    <input type="checkbox" id="showRatioToggle"
+                        class="w-3.5 h-3.5 rounded-[3px] border-[#D1D5DB] accent-[#111827] cursor-pointer">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 底部固定匯出操作區 -->
+        <div class="p-4 border-t border-[#E2E4E9] bg-[#FAFAFA] space-y-2.5 shrink-0">
+            <div class="flex items-center justify-between gap-2">
+                <label for="formatSelect" class="text-[12px] text-[#374151] shrink-0">輸出格式</label>
+                <select id="formatSelect"
+                    class="w-36 h-8 px-2 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] text-[#111827] focus:outline-none focus:border-[#111827]">
+                    <option value="image/png" data-ext="png" selected>PNG</option>
+                    <option value="image/jpeg" data-ext="jpg">JPEG</option>
+                    <option value="image/webp" data-ext="webp">WebP</option>
+                </select>
+            </div>
+
+            <button type="button" id="downloadBtn"
+                class="w-full h-9 px-3 bg-[#111827] hover:bg-[#1F2937] active:bg-black text-white text-[13px] font-medium rounded-[4px] flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                <span id="downloadBtnText" class="font-mono tracking-tight">下載圖檔 (1080×1920.png)</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- 右側 / 上方：工程製圖畫布工作區 -->
+    <main class="flex-1 dot-grid-workspace flex flex-col min-w-0 min-h-0 relative">
+        
+        <!-- 工作區頂部狀態列 -->
+        <div class="h-11 px-4 border-b border-[#E2E4E9] bg-white/80 backdrop-blur-[2px] flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3 font-mono text-[12px] text-[#4B5563] tabular-nums">
+                <span id="previewDimBadge" class="text-[#111827] font-medium">1080 × 1920 px</span>
+                <span class="text-[#D1D5DB]">|</span>
+                <span id="colorInfoBadge">BG #2C3E50 / FG #FFFFFF</span>
+            </div>
+            <div class="font-mono text-[11px] text-[#6B7280] tabular-nums">
+                檢視縮放 <span id="zoomPercentLabel" class="text-[#111827] font-medium">100%</span>
+            </div>
+        </div>
+
+        <!-- 置中畫布預覽舞台 -->
+        <div id="stageContainer" class="flex-1 p-6 sm:p-10 flex items-center justify-center overflow-hidden relative">
+            <canvas id="previewCanvas" class="border border-[#D1D5DB] bg-white block"></canvas>
+        </div>
+
+        <!-- 極簡狀態提示列 -->
+        <div id="statusBar" class="fixed bottom-3 right-3 px-3 py-1.5 bg-[#111827] text-white font-mono text-[11px] rounded-[4px] opacity-0 pointer-events-none transition-opacity duration-150">
+            <span id="statusText">已匯出檔案</span>
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 控件參照
+            const widthInput = document.getElementById('widthInput');
+            const heightInput = document.getElementById('heightInput');
+            const swapBtn = document.getElementById('swapBtn');
+            const presetBtns = document.querySelectorAll('.preset-btn');
+            const aspectRatioLabel = document.getElementById('aspectRatioLabel');
+
+            const bgColorPicker = document.getElementById('bgColorPicker');
+            const bgColorHex = document.getElementById('bgColorHex');
+            const randomBgBtn = document.getElementById('randomBgBtn');
+
+            const textColorPicker = document.getElementById('textColorPicker');
+            const textColorHex = document.getElementById('textColorHex');
+            const textColorPresets = document.querySelectorAll('.text-color-preset');
+
+            const customTextInput = document.getElementById('customTextInput');
+            const resetTextBtn = document.getElementById('resetTextBtn');
+            const fontScaleSlider = document.getElementById('fontScaleSlider');
+            const fontScaleValue = document.getElementById('fontScaleValue');
+            const showRatioToggle = document.getElementById('showRatioToggle');
+
+            const formatSelect = document.getElementById('formatSelect');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const downloadBtnText = document.getElementById('downloadBtnText');
+
+            const stageContainer = document.getElementById('stageContainer');
+            const canvas = document.getElementById('previewCanvas');
+            const ctx = canvas.getContext('2d');
+            const previewDimBadge = document.getElementById('previewDimBadge');
+            const colorInfoBadge = document.getElementById('colorInfoBadge');
+            const zoomPercentLabel = document.getElementById('zoomPercentLabel');
+
+            const statusBar = document.getElementById('statusBar');
+            const statusText = document.getElementById('statusText');
+            let statusTimer = null;
+
+            // 克制沉穩的建築/設計色票庫
+            const architecturalPalette = [
+                '#1E293B', '#334155', '#475569', '#27272A', '#3F3F46',
+                '#1E3A5F', '#2B4C7E', '#1D4ED8', '#0F4C81', '#264653',
+                '#2A6F68', '#3A5A40', '#4A6B5D', '#5F6F52', '#3D405B',
+                '#7F1D1D', '#8C3B2B', '#9A3412', '#78350F', '#581C87'
+            ];
+
+            /**
+             * 產生均衡純色 Hex
+             */
+            function generateRandomColor() {
+                const current = bgColorHex.value.toUpperCase();
+                if (Math.random() < 0.75) {
+                    const candidates = architecturalPalette.filter(c => c !== current);
+                    return candidates[Math.floor(Math.random() * candidates.length)];
+                }
+                const h = Math.floor(Math.random() * 360);
+                const s = Math.floor(Math.random() * 30) + 25; // 25% - 55% 低至中飽和度
+                const l = Math.floor(Math.random() * 30) + 25; // 25% - 55% 明度
+                return hslToHex(h, s, l);
+            }
+
+            function hslToHex(h, s, l) {
+                l /= 100;
+                const a = s * Math.min(l, 1 - l) / 100;
+                const f = n => {
+                    const k = (n + h / 30) % 12;
+                    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                    return Math.round(255 * color).toString(16).padStart(2, '0');
+                };
+                return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+            }
+
+            function normalizeHex(hex) {
+                let cleaned = hex.trim();
+                if (!cleaned.startsWith('#')) cleaned = '#' + cleaned;
+                if (/^#[0-9A-Fa-f]{6}$/.test(cleaned)) return cleaned.toUpperCase();
+                if (/^#[0-9A-Fa-f]{3}$/.test(cleaned)) {
+                    const r = cleaned[1], g = cleaned[2], b = cleaned[3];
+                    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+                }
+                return null;
+            }
+
+            function gcd(a, b) {
+                return b === 0 ? a : gcd(b, a % b);
+            }
+
+            function getAspectRatioString(w, h) {
+                const d = gcd(w, h);
+                const rw = w / d;
+                const rh = h / d;
+                return (rw <= 64 && rh <= 64) ? `${rw}:${rh}` : `${(w / h).toFixed(2)}:1`;
+            }
+
+            function getDimensions() {
+                let w = parseInt(widthInput.value, 10);
+                let h = parseInt(heightInput.value, 10);
+                if (isNaN(w) || w < 1) w = 1080;
+                if (isNaN(h) || h < 1) h = 1920;
+                if (w > 8192) w = 8192;
+                if (h > 8192) h = 8192;
+                return { w, h };
+            }
+
+            function updatePresetHighlights(w, h) {
+                presetBtns.forEach(btn => {
+                    const bw = parseInt(btn.dataset.w, 10);
+                    const bh = parseInt(btn.dataset.h, 10);
+                    if (bw === w && bh === h) {
+                        btn.className = 'preset-btn h-7 px-1.5 font-mono text-[11px] tabular-nums rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors';
+                    } else {
+                        btn.className = 'preset-btn h-7 px-1.5 font-mono text-[11px] tabular-nums rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors';
+                    }
+                });
+            }
+
+            /**
+             * 計算畫布在預覽舞台中的視覺顯示尺寸與縮放百分比
+             */
+            function fitCanvasToStage() {
+                const { w, h } = getDimensions();
+                const rect = stageContainer.getBoundingClientRect();
+                // 扣除舞台內距 (左右/上下各留空間)
+                const pad = window.innerWidth < 640 ? 32 : 64;
+                const availW = Math.max(100, rect.width - pad);
+                const availH = Math.max(100, rect.height - pad);
+
+                const scale = Math.min(1, availW / w, availH / h);
+                const displayW = Math.round(w * scale);
+                const displayH = Math.round(h * scale);
+
+                canvas.style.width = `${displayW}px`;
+                canvas.style.height = `${displayH}px`;
+                zoomPercentLabel.textContent = `${Math.round(scale * 100)}%`;
+            }
+
+            /**
+             * 繪製完整解析度 Canvas
+             */
+            function renderCanvas() {
+                const { w, h } = getDimensions();
+                const bgColor = normalizeHex(bgColorHex.value) || '#1E293B';
+                const textColor = normalizeHex(textColorHex.value) || '#FFFFFF';
+                const ratioPercent = parseInt(fontScaleSlider.value, 10) / 100; // 0.05 ~ 0.25
+                const ratioStr = getAspectRatioString(w, h);
+
+                // 設定真實畫布像素
+                canvas.width = w;
+                canvas.height = h;
+
+                // 填滿底色
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(0, 0, w, h);
+
+                // 主文字內容
+                const customText = customTextInput.value.trim();
+                const primaryText = customText.length > 0 ? customText : `${w} × ${h}`;
+
+                customTextInput.placeholder = `${w} × ${h}`;
+                resetTextBtn.classList.toggle('hidden', customText.length === 0);
+
+                // 依據短邊百分比計算字級
+                const shortSide = Math.min(w, h);
+                let fontSize = Math.max(12, Math.round(shortSide * ratioPercent));
+                const fontStack = '"JetBrains Mono", "Inter", "Noto Sans TC", monospace';
+
+                ctx.font = `500 ${fontSize}px ${fontStack}`;
+                const maxTextWidth = w * 0.88;
+                const measuredWidth = ctx.measureText(primaryText).width;
+
+                if (measuredWidth > maxTextWidth) {
+                    fontSize = Math.max(10, Math.floor(fontSize * (maxTextWidth / measuredWidth)));
+                    ctx.font = `500 ${fontSize}px ${fontStack}`;
+                }
+
+                ctx.fillStyle = textColor;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                if (showRatioToggle.checked) {
+                    const subFontSize = Math.max(10, Math.round(fontSize * 0.34));
+                    const gap = Math.round(fontSize * 0.45);
+                    const centerY = h / 2;
+
+                    ctx.fillText(primaryText, w / 2, centerY - gap * 0.45);
+
+                    ctx.font = `400 ${subFontSize}px ${fontStack}`;
+                    ctx.globalAlpha = 0.72;
+                    ctx.fillText(`${ratioStr} · ${bgColor}`, w / 2, centerY + fontSize * 0.55);
+                    ctx.globalAlpha = 1.0;
+                } else {
+                    ctx.fillText(primaryText, w / 2, h / 2);
+                }
+
+                // 更新介面資訊
+                aspectRatioLabel.textContent = ratioStr;
+                previewDimBadge.textContent = `${w} × ${h} px`;
+                colorInfoBadge.textContent = `BG ${bgColor} / FG ${textColor}`;
+                updatePresetHighlights(w, h);
+                updateDownloadButtonLabel();
+                fitCanvasToStage();
+            }
+
+            function updateDownloadButtonLabel() {
+                const { w, h } = getDimensions();
+                const ext = formatSelect.options[formatSelect.selectedIndex].dataset.ext || 'png';
+                downloadBtnText.textContent = `下載圖檔 (${w}×${h}.${ext})`;
+            }
+
+            function showStatus(msg) {
+                statusText.textContent = msg;
+                statusBar.classList.remove('opacity-0');
+                if (statusTimer) clearTimeout(statusTimer);
+                statusTimer = setTimeout(() => {
+                    statusBar.classList.add('opacity-0');
+                }, 2200);
+            }
+
+            function setBgColor(hex) {
+                const valid = normalizeHex(hex);
+                if (valid) {
+                    bgColorPicker.value = valid;
+                    bgColorHex.value = valid;
+                    renderCanvas();
+                }
+            }
+
+            function setTextColor(hex) {
+                const valid = normalizeHex(hex);
+                if (valid) {
+                    textColorPicker.value = valid;
+                    textColorHex.value = valid;
+                    renderCanvas();
+                }
+            }
+
+            // 事件綁定
+            widthInput.addEventListener('input', renderCanvas);
+            heightInput.addEventListener('input', renderCanvas);
+
+            widthInput.addEventListener('blur', () => {
+                widthInput.value = getDimensions().w;
+                renderCanvas();
+            });
+            heightInput.addEventListener('blur', () => {
+                heightInput.value = getDimensions().h;
+                renderCanvas();
+            });
+
+            swapBtn.addEventListener('click', () => {
+                const { w, h } = getDimensions();
+                widthInput.value = h;
+                heightInput.value = w;
+                renderCanvas();
+            });
+
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    widthInput.value = btn.dataset.w;
+                    heightInput.value = btn.dataset.h;
+                    renderCanvas();
+                });
+            });
+
+            bgColorPicker.addEventListener('input', (e) => {
+                bgColorHex.value = e.target.value.toUpperCase();
+                renderCanvas();
+            });
+            bgColorHex.addEventListener('input', (e) => {
+                const valid = normalizeHex(e.target.value);
+                if (valid) {
+                    bgColorPicker.value = valid;
+                    renderCanvas();
+                }
+            });
+            bgColorHex.addEventListener('blur', () => {
+                setBgColor(normalizeHex(bgColorHex.value) || bgColorPicker.value);
+            });
+
+            randomBgBtn.addEventListener('click', () => {
+                setBgColor(generateRandomColor());
+            });
+
+            textColorPicker.addEventListener('input', (e) => {
+                textColorHex.value = e.target.value.toUpperCase();
+                renderCanvas();
+            });
+            textColorHex.addEventListener('input', (e) => {
+                const valid = normalizeHex(e.target.value);
+                if (valid) {
+                    textColorPicker.value = valid;
+                    renderCanvas();
+                }
+            });
+            textColorHex.addEventListener('blur', () => {
+                setTextColor(normalizeHex(textColorHex.value) || textColorPicker.value);
+            });
+
+            textColorPresets.forEach(btn => {
+                btn.addEventListener('click', () => setTextColor(btn.dataset.color));
+            });
+
+            customTextInput.addEventListener('input', renderCanvas);
+            resetTextBtn.addEventListener('click', () => {
+                customTextInput.value = '';
+                renderCanvas();
+            });
+
+            fontScaleSlider.addEventListener('input', () => {
+                fontScaleValue.textContent = `${fontScaleSlider.value}%`;
+                renderCanvas();
+            });
+
+            showRatioToggle.addEventListener('change', renderCanvas);
+            formatSelect.addEventListener('change', updateDownloadButtonLabel);
+            window.addEventListener('resize', fitCanvasToStage);
+
+            downloadBtn.addEventListener('click', () => {
+                try {
+                    renderCanvas();
+                    const { w, h } = getDimensions();
+                    const mimeType = formatSelect.value;
+                    const ext = formatSelect.options[formatSelect.selectedIndex].dataset.ext || 'png';
+                    const filename = `${w}x${h}.${ext}`;
+
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            showStatus('匯出失敗，請縮小尺寸後重試');
+                            return;
+                        }
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = filename;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        showStatus(`已下載 ${filename}`);
+                    }, mimeType, 0.95);
+                } catch (err) {
+                    console.error(err);
+                    showStatus('匯出發生錯誤');
+                }
+            });
+
+            // 初始化
+            const initialBg = generateRandomColor();
+            bgColorPicker.value = initialBg;
+            bgColorHex.value = initialBg;
+            textColorPicker.value = '#FFFFFF';
+            textColorHex.value = '#FFFFFF';
+            renderCanvas();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IG 貼文壓字產生器（W14 圖片壓字實作工具）</title>
+
+    <!-- 宙黑體 Zev Hei TC 官方 Webfont CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chiron-fonts/zev-hei-tc-webfont@0.0.8/css/zevheitc_n.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chiron-fonts/zev-hei-tc-webfont@0.0.8/css/zevheitc_f.min.css" crossorigin="anonymous">
+
+    <!-- 介面字體與備援字體：Inter, JetBrains Mono, Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 工程製圖點陣畫布背景 */
+        .dot-grid-workspace {
+            background-color: #F4F5F7;
+            background-image: radial-gradient(#D1D5DB 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        /* 等寬數字對齊 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 原生色票輸入框樣式重設 */
+        input[type="color"] {
+            -webkit-appearance: none;
+            appearance: none;
+            border: 1px solid #D1D5DB;
+            border-radius: 4px;
+            padding: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 2px;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 2px;
+        }
+
+        /* 克制扁平化滑桿 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+            height: 16px;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 2px;
+            background: #D1D5DB;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            background: #111827;
+            margin-top: -5px;
+            border: 1px solid #111827;
+        }
+        input[type="range"]:focus::-webkit-slider-thumb {
+            outline: 2px solid #9CA3AF;
+            outline-offset: 1px;
+        }
+
+        /* 拖曳檔案進入提示 */
+        .drop-active {
+            border-color: #111827 !important;
+            background-color: #F3F4F6 !important;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col lg:flex-row bg-[#F4F5F7] text-[#111827] font-sans antialiased selection:bg-[#111827] selection:text-white">
+
+    <!-- =====================================================================
+         左側：固定寬度 340px 白色屬性檢視器面板 (Inspector Panel)
+    ====================================================================== -->
+    <aside class="w-full lg:w-[340px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E4E9] flex flex-col max-h-[54vh] lg:max-h-screen z-10">
+
+        <!-- 頂部工具標題列 -->
+        <div class="h-11 px-4 border-b border-[#E2E4E9] flex items-center justify-between shrink-0">
+            <span class="text-[13px] font-semibold tracking-tight text-[#111827]">IG 貼文壓字產生器</span>
+            <span id="sidebarMetaBadge" class="font-mono text-[11px] text-[#6B7280] tabular-nums">4:5 · 深色漸層</span>
+        </div>
+
+        <!-- 可捲動參數表單區 -->
+        <div class="flex-1 overflow-y-auto divide-y divide-[#E2E4E9]">
+
+            <!-- 區塊 1：四大壓字底襯模式 (2×2 切換按鈕) -->
+            <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">壓字底襯模式</span>
+                    <span class="font-mono text-[11px] text-[#9CA3AF]">BACKDROP</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5" id="modeBtnGroup">
+                    <button type="button" data-mode="dark-gradient"
+                        class="mode-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                        深色漸層
+                    </button>
+                    <button type="button" data-mode="white-gradient"
+                        class="mode-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                        白色漸層
+                    </button>
+                    <button type="button" data-mode="solid-block"
+                        class="mode-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                        色塊底襯
+                    </button>
+                    <button type="button" data-mode="blur-backdrop"
+                        class="mode-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                        模糊壓底
+                    </button>
+                </div>
+
+                <!-- 色塊底襯子樣式（僅 solid-block 顯示） -->
+                <div id="solidSubOptions" class="hidden pt-1 space-y-1.5">
+                    <label class="block text-[11px] text-[#6B7280]">色塊樣式（直角矩形）</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" data-solid-style="band"
+                            class="solid-style-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                            滿版色帶
+                        </button>
+                        <button type="button" data-solid-style="box"
+                            class="solid-style-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            文字區塊
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 模糊壓底子樣式與模糊強度（僅 blur-backdrop 顯示） -->
+                <div id="blurSubOptions" class="hidden pt-1 space-y-2.5">
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] text-[#6B7280]">模糊範圍樣式</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-blur-style="band"
+                                class="blur-style-btn h-7 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                                滿版模糊帶
+                            </button>
+                            <button type="button" data-blur-style="box"
+                                class="blur-style-btn h-7 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                                模糊文字框
+                            </button>
+                            <button type="button" data-blur-style="full"
+                                class="blur-style-btn h-7 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                                全圖模糊
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="blurRadiusSlider" class="text-[12px] text-[#374151]">模糊強度</label>
+                            <span id="blurRadiusValue" class="font-mono text-[11px] text-[#111827] tabular-nums">18px</span>
+                        </div>
+                        <input type="range" id="blurRadiusSlider" min="4" max="48" value="18" step="1" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 2：底襯共用微調參數 -->
+            <div class="p-4 space-y-3">
+                <span class="block text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">底襯微調</span>
+
+                <!-- 位置切換 -->
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] text-[#6B7280]">壓字位置</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-pos="top"
+                            class="pos-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            頂部
+                        </button>
+                        <button type="button" data-pos="center"
+                            class="pos-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            置中
+                        </button>
+                        <button type="button" data-pos="bottom"
+                            class="pos-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                            底部
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 底襯高度 / 範圍 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="backdropRangeSlider" class="text-[12px] text-[#374151]">底襯高度／範圍</label>
+                        <span id="backdropRangeValue" class="font-mono text-[11px] text-[#111827] tabular-nums">48%</span>
+                    </div>
+                    <input type="range" id="backdropRangeSlider" min="20" max="100" value="48" step="1" class="w-full">
+                </div>
+
+                <!-- 底襯不透明度 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="backdropOpacitySlider" class="text-[12px] text-[#374151]">底襯不透明度</label>
+                        <span id="backdropOpacityValue" class="font-mono text-[11px] text-[#111827] tabular-nums">86%</span>
+                    </div>
+                    <input type="range" id="backdropOpacitySlider" min="0" max="100" value="86" step="1" class="w-full">
+                </div>
+
+                <!-- 底襯顏色 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="backdropColorHex" class="text-[12px] text-[#374151]">底襯顏色</label>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-bcolor="#000000" title="#000000" class="bcolor-swatch w-4 h-4 rounded-[3px] border border-[#111827] bg-[#000000] cursor-pointer"></button>
+                            <button type="button" data-bcolor="#FFFFFF" title="#FFFFFF" class="bcolor-swatch w-4 h-4 rounded-[3px] border border-[#D1D5DB] bg-[#FFFFFF] cursor-pointer"></button>
+                            <button type="button" data-bcolor="#3B2820" title="#3B2820" class="bcolor-swatch w-4 h-4 rounded-[3px] border border-[#3B2820] bg-[#3B2820] cursor-pointer"></button>
+                            <button type="button" data-bcolor="#1E293B" title="#1E293B" class="bcolor-swatch w-4 h-4 rounded-[3px] border border-[#1E293B] bg-[#1E293B] cursor-pointer"></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="color" id="backdropColorPicker" value="#000000" class="w-8 h-8 shrink-0">
+                        <input type="text" id="backdropColorHex" value="#000000" maxlength="7"
+                            class="flex-1 h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] uppercase text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 3：畫布尺寸與底圖上傳 -->
+            <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">畫布與底圖</span>
+                    <span class="font-mono text-[11px] text-[#9CA3AF]">PX</span>
+                </div>
+
+                <!-- 四個畫布比例預設 -->
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" data-size="1x1"
+                        class="size-btn py-1.5 px-2 rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors flex items-center justify-between font-mono text-[11px] tabular-nums cursor-pointer">
+                        <span>1:1</span><span class="opacity-70">1080×1080</span>
+                    </button>
+                    <button type="button" data-size="4x5"
+                        class="size-btn py-1.5 px-2 rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors flex items-center justify-between font-mono text-[11px] tabular-nums cursor-pointer">
+                        <span>4:5</span><span class="opacity-80">1080×1350</span>
+                    </button>
+                    <button type="button" data-size="3x4"
+                        class="size-btn py-1.5 px-2 rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors flex items-center justify-between font-mono text-[11px] tabular-nums cursor-pointer">
+                        <span>3:4</span><span class="opacity-70">1080×1440</span>
+                    </button>
+                    <button type="button" data-size="9x16"
+                        class="size-btn py-1.5 px-2 rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors flex items-center justify-between font-mono text-[11px] tabular-nums cursor-pointer">
+                        <span>9:16</span><span class="opacity-70">1080×1920</span>
+                    </button>
+                </div>
+
+                <!-- 圖片上傳區 -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[12px] text-[#374151]">底圖上傳</label>
+                        <button type="button" id="clearImgBtn" class="text-[11px] text-[#6B7280] hover:text-[#111827] hidden cursor-pointer">還原示範底圖</button>
+                    </div>
+                    <div id="uploadDropZone"
+                        class="border border-dashed border-[#D1D5DB] rounded-[4px] bg-[#FAFAFA] hover:border-[#111827] transition-colors p-2.5 flex items-center gap-2.5 cursor-pointer">
+                        <input type="file" id="bgImgInput" accept="image/*" class="hidden">
+                        <div class="w-9 h-9 rounded-[3px] border border-[#E2E4E9] bg-white shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg id="uploadThumbIcon" class="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                            </svg>
+                            <img id="uploadThumbImg" src="" alt="底圖縮圖" class="w-full h-full object-cover hidden">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div id="uploadImgName" class="text-[12px] text-[#374151] font-medium truncate">點擊或拖曳圖片至此</div>
+                            <div class="text-[10px] text-[#9CA3AF] font-mono">也可直接拖曳至右側畫布</div>
+                        </div>
+                    </div>
+
+                    <!-- 圖片縮放模式 -->
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" data-fit="cover"
+                            class="fit-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                            填滿裁切 (Cover)
+                        </button>
+                        <button type="button" data-fit="contain"
+                            class="fit-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            完整置入 (Contain)
+                        </button>
+                    </div>
+
+                    <!-- 底圖垂直位置微調 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="imgOffsetYSlider" class="text-[12px] text-[#374151]">底圖垂直位置微調</label>
+                            <span id="imgOffsetYValue" class="font-mono text-[11px] text-[#111827] tabular-nums">0%</span>
+                        </div>
+                        <input type="range" id="imgOffsetYSlider" min="-50" max="50" value="0" step="1" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 4：文字與字體（宙黑體 Zev Hei TC） -->
+            <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">文字與字體</span>
+                    <span class="font-mono text-[10px] text-[#9CA3AF]">ZEV HEI TC</span>
+                </div>
+
+                <!-- 宙黑體 N / F 切換 -->
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" data-font="N"
+                        class="font-variant-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                        宙黑體 N（拔腳）
+                    </button>
+                    <button type="button" data-font="F"
+                        class="font-variant-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                        宙黑體 F（留腳）
+                    </button>
+                </div>
+
+                <!-- 主標題 -->
+                <div>
+                    <label for="titleInput" class="block text-[11px] text-[#6B7280] mb-1">主標題（支援多行換行）</label>
+                    <textarea id="titleInput" rows="2"
+                        class="w-full px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] leading-relaxed text-[#111827] resize-none focus:outline-none focus:border-[#111827]">慢萃日常
+SLOW BREW</textarea>
+                </div>
+
+                <!-- 主標題字級與字重 -->
+                <div class="space-y-2">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="titleSizeSlider" class="text-[12px] text-[#374151]">主標題字級</label>
+                            <span id="titleSizeValue" class="font-mono text-[11px] text-[#111827] tabular-nums">92px</span>
+                        </div>
+                        <input type="range" id="titleSizeSlider" min="36" max="160" value="92" step="2" class="w-full">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-[#6B7280]">主標題字重</label>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" data-weight="400" class="weight-btn h-7 font-mono text-[11px] rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] cursor-pointer">400</button>
+                            <button type="button" data-weight="600" class="weight-btn h-7 font-mono text-[11px] rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] cursor-pointer">600</button>
+                            <button type="button" data-weight="700" class="weight-btn h-7 font-mono text-[11px] rounded-[4px] border border-[#111827] bg-[#111827] text-white cursor-pointer">700</button>
+                            <button type="button" data-weight="900" class="weight-btn h-7 font-mono text-[11px] rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] cursor-pointer">900</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 副標題 / 關鍵詞 -->
+                <div>
+                    <label for="subtitleInput" class="block text-[11px] text-[#6B7280] mb-1">副標題／關鍵詞</label>
+                    <input type="text" id="subtitleInput" value="16 小時低溫萃取 · 安靜 ／ 日常 ／ 手感"
+                        class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] text-[#111827] focus:outline-none focus:border-[#111827]">
+                </div>
+
+                <!-- 副標題字級與字距 -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="subtitleSizeSlider" class="text-[11px] text-[#374151]">副標字級</label>
+                            <span id="subtitleSizeValue" class="font-mono text-[11px] text-[#111827] tabular-nums">30px</span>
+                        </div>
+                        <input type="range" id="subtitleSizeSlider" min="16" max="64" value="30" step="1" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="letterSpacingSlider" class="text-[11px] text-[#374151]">字距</label>
+                            <span id="letterSpacingValue" class="font-mono text-[11px] text-[#111827] tabular-nums">4px</span>
+                        </div>
+                        <input type="range" id="letterSpacingSlider" min="0" max="24" value="4" step="1" class="w-full">
+                    </div>
+                </div>
+
+                <!-- 文字對齊 -->
+                <div class="space-y-1">
+                    <label class="block text-[11px] text-[#6B7280]">文字對齊</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-align="left"
+                            class="align-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            靠左
+                        </button>
+                        <button type="button" data-align="center"
+                            class="align-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                            置中
+                        </button>
+                        <button type="button" data-align="right"
+                            class="align-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            靠右
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 文字顏色 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="textColorHex" class="text-[12px] text-[#374151]">文字顏色</label>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-tcolor="#FFFFFF" title="純白 #FFFFFF" class="tcolor-swatch w-5 h-5 rounded-[3px] border border-[#D1D5DB] bg-[#FFFFFF] cursor-pointer"></button>
+                            <button type="button" data-tcolor="#111827" title="深黑 #111827" class="tcolor-swatch w-5 h-5 rounded-[3px] border border-[#111827] bg-[#111827] cursor-pointer"></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="color" id="textColorPicker" value="#FFFFFF" class="w-8 h-8 shrink-0">
+                        <input type="text" id="textColorHex" value="#FFFFFF" maxlength="7"
+                            class="flex-1 h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] uppercase text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 底部固定匯出操作區 -->
+        <div class="p-4 border-t border-[#E2E4E9] bg-[#FAFAFA] space-y-2.5 shrink-0">
+            <div class="flex items-center justify-between gap-2">
+                <label for="exportFormatSelect" class="text-[12px] text-[#374151] shrink-0">輸出格式</label>
+                <select id="exportFormatSelect"
+                    class="w-36 h-8 px-2 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] text-[#111827] focus:outline-none focus:border-[#111827]">
+                    <option value="image/png" data-ext="png" selected>PNG</option>
+                    <option value="image/jpeg" data-ext="jpg">JPEG</option>
+                    <option value="image/webp" data-ext="webp">WebP</option>
+                </select>
+            </div>
+
+            <button type="button" id="downloadBtn"
+                class="w-full h-9 px-3 bg-[#111827] hover:bg-[#1F2937] active:bg-black text-white text-[12px] font-medium rounded-[4px] flex items-center justify-center transition-colors cursor-pointer">
+                <span id="downloadBtnText" class="font-mono tracking-tight truncate">下載圖檔 (ig-post-4x5-dark-gradient.png)</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- =====================================================================
+         右側：工程製圖點陣畫布工作區
+    ====================================================================== -->
+    <main class="flex-1 dot-grid-workspace flex flex-col min-w-0 min-h-0 relative">
+
+        <!-- 頂部狀態列 -->
+        <div class="h-11 px-4 border-b border-[#E2E4E9] bg-white/85 backdrop-blur-[2px] flex items-center justify-between shrink-0 gap-2">
+            <div class="flex items-center gap-2.5 font-mono text-[11px] sm:text-[12px] text-[#4B5563] tabular-nums truncate">
+                <span id="dimStatusBadge" class="text-[#111827] font-medium">1080 × 1350 px</span>
+                <span class="text-[#D1D5DB]">|</span>
+                <span id="modeStatusBadge">深色漸層</span>
+                <span class="text-[#D1D5DB] hidden sm:inline">|</span>
+                <span id="fontStatusBadge" class="text-[#6B7280] hidden sm:inline">字體：宙黑體 N 載入中…</span>
+            </div>
+            <div class="font-mono text-[11px] text-[#6B7280] tabular-nums shrink-0">
+                檢視縮放 <span id="zoomPercentLabel" class="text-[#111827] font-medium">100%</span>
+            </div>
+        </div>
+
+        <!-- 置中畫布預覽舞台 -->
+        <div id="stageContainer" class="flex-1 p-6 sm:p-10 flex items-center justify-center overflow-hidden relative">
+            <canvas id="previewCanvas" class="border border-[#D1D5DB] bg-[#1F1713] block"></canvas>
+
+            <!-- 舞台拖曳覆蓋提示 -->
+            <div id="stageDropOverlay" class="absolute inset-4 rounded-[8px] border-2 border-dashed border-[#111827] bg-white/85 backdrop-blur-[2px] hidden items-center justify-center pointer-events-none z-20">
+                <span class="font-mono text-[13px] font-semibold text-[#111827]">放開滑鼠即可置入底圖</span>
+            </div>
+        </div>
+
+        <!-- 右下角極簡狀態提示列 -->
+        <div id="statusBar" class="fixed bottom-3 right-3 px-3 py-1.5 bg-[#111827] text-white font-mono text-[11px] rounded-[4px] opacity-0 pointer-events-none transition-opacity duration-150 z-30">
+            <span id="statusText">已匯出檔案</span>
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // =========================================================================
+            // 1. 規格常數與狀態管理
+            // =========================================================================
+            const SIZE_PRESETS = {
+                '1x1':  { w: 1080, h: 1080, label: '1:1' },
+                '4x5':  { w: 1080, h: 1350, label: '4:5' },
+                '3x4':  { w: 1080, h: 1440, label: '3:4' },
+                '9x16': { w: 1080, h: 1920, label: '9:16' }
+            };
+
+            const MODE_LABELS = {
+                'dark-gradient':  { zh: '深色漸層', slug: 'dark-gradient' },
+                'white-gradient': { zh: '白色漸層', slug: 'white-gradient' },
+                'solid-block':    { zh: '色塊底襯', slug: 'solid' },
+                'blur-backdrop':  { zh: '模糊壓底', slug: 'blur' }
+            };
+
+            const state = {
+                sizeKey: '4x5',
+                mode: 'dark-gradient',     // 'dark-gradient' | 'white-gradient' | 'solid-block' | 'blur-backdrop'
+                solidStyle: 'band',        // 'band' | 'box'
+                blurStyle: 'band',         // 'band' | 'box' | 'full'
+                blurRadius: 18,            // 4 ~ 48 px
+                position: 'bottom',        // 'top' | 'center' | 'bottom'
+                backdropRange: 48,         // 20 ~ 100 %
+                backdropOpacity: 86,       // 0 ~ 100 %
+                backdropColor: '#000000',
+                fitMode: 'cover',          // 'cover' | 'contain'
+                imgOffsetY: 0,             // -50 ~ +50 %
+                bgImage: null,
+                fontVariant: 'N',          // 'N' | 'F'
+                title: '慢萃日常\nSLOW BREW',
+                titleSize: 92,
+                titleWeight: 700,
+                subtitle: '16 小時低溫萃取 · 安靜 ／ 日常 ／ 手感',
+                subtitleSize: 30,
+                letterSpacing: 4,
+                textAlign: 'center',       // 'left' | 'center' | 'right'
+                textColor: '#FFFFFF'
+            };
+
+            // 自動偵測到的宙黑體字體名稱（含備援清單）
+            const detectedFonts = {
+                N: ['ZevHeiTC-N', 'ZevHeiTC-N WS', 'Chiron Zev Hei TC N'],
+                F: ['ZevHeiTC-F', 'ZevHeiTC-F WS', 'Chiron Zev Hei TC F']
+            };
+            let fontReadyState = { N: false, F: false };
+
+            // =========================================================================
+            // 2. DOM 元素參照
+            // =========================================================================
+            const canvas = document.getElementById('previewCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // 離屏畫布（用於繪製底圖與高斯模糊，避免邊緣黑邊滲漏）
+            const baseCanvas = document.createElement('canvas');
+            const baseCtx = baseCanvas.getContext('2d');
+            const paddedCanvas = document.createElement('canvas');
+            const paddedCtx = paddedCanvas.getContext('2d');
+
+            const stageContainer = document.getElementById('stageContainer');
+            const stageDropOverlay = document.getElementById('stageDropOverlay');
+            const sidebarMetaBadge = document.getElementById('sidebarMetaBadge');
+            const dimStatusBadge = document.getElementById('dimStatusBadge');
+            const modeStatusBadge = document.getElementById('modeStatusBadge');
+            const fontStatusBadge = document.getElementById('fontStatusBadge');
+            const zoomPercentLabel = document.getElementById('zoomPercentLabel');
+
+            const modeBtns = document.querySelectorAll('.mode-btn');
+            const solidSubOptions = document.getElementById('solidSubOptions');
+            const blurSubOptions = document.getElementById('blurSubOptions');
+            const solidStyleBtns = document.querySelectorAll('.solid-style-btn');
+            const blurStyleBtns = document.querySelectorAll('.blur-style-btn');
+            const blurRadiusSlider = document.getElementById('blurRadiusSlider');
+            const blurRadiusValue = document.getElementById('blurRadiusValue');
+
+            const posBtns = document.querySelectorAll('.pos-btn');
+            const backdropRangeSlider = document.getElementById('backdropRangeSlider');
+            const backdropRangeValue = document.getElementById('backdropRangeValue');
+            const backdropOpacitySlider = document.getElementById('backdropOpacitySlider');
+            const backdropOpacityValue = document.getElementById('backdropOpacityValue');
+            const backdropColorPicker = document.getElementById('backdropColorPicker');
+            const backdropColorHex = document.getElementById('backdropColorHex');
+            const bcolorSwatches = document.querySelectorAll('.bcolor-swatch');
+
+            const sizeBtns = document.querySelectorAll('.size-btn');
+            const uploadDropZone = document.getElementById('uploadDropZone');
+            const bgImgInput = document.getElementById('bgImgInput');
+            const uploadThumbIcon = document.getElementById('uploadThumbIcon');
+            const uploadThumbImg = document.getElementById('uploadThumbImg');
+            const uploadImgName = document.getElementById('uploadImgName');
+            const clearImgBtn = document.getElementById('clearImgBtn');
+            const fitBtns = document.querySelectorAll('.fit-btn');
+            const imgOffsetYSlider = document.getElementById('imgOffsetYSlider');
+            const imgOffsetYValue = document.getElementById('imgOffsetYValue');
+
+            const fontVariantBtns = document.querySelectorAll('.font-variant-btn');
+            const titleInput = document.getElementById('titleInput');
+            const titleSizeSlider = document.getElementById('titleSizeSlider');
+            const titleSizeValue = document.getElementById('titleSizeValue');
+            const weightBtns = document.querySelectorAll('.weight-btn');
+            const subtitleInput = document.getElementById('subtitleInput');
+            const subtitleSizeSlider = document.getElementById('subtitleSizeSlider');
+            const subtitleSizeValue = document.getElementById('subtitleSizeValue');
+            const letterSpacingSlider = document.getElementById('letterSpacingSlider');
+            const letterSpacingValue = document.getElementById('letterSpacingValue');
+            const alignBtns = document.querySelectorAll('.align-btn');
+            const textColorPicker = document.getElementById('textColorPicker');
+            const textColorHex = document.getElementById('textColorHex');
+            const tcolorSwatches = document.querySelectorAll('.tcolor-swatch');
+
+            const exportFormatSelect = document.getElementById('exportFormatSelect');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const downloadBtnText = document.getElementById('downloadBtnText');
+
+            const statusBar = document.getElementById('statusBar');
+            const statusText = document.getElementById('statusText');
+            let statusTimer = null;
+
+            // =========================================================================
+            // 3. 宙黑體 (Zev Hei TC) 自動偵測與載入管理
+            // =========================================================================
+            function inspectRegisteredZevFonts() {
+                const foundN = new Set();
+                const foundF = new Set();
+
+                // 方法 1：掃描 document.styleSheets 的 @font-face 規則
+                try {
+                    for (const sheet of Array.from(document.styleSheets)) {
+                        const href = sheet.href || '';
+                        let rules;
+                        try {
+                            rules = sheet.cssRules;
+                        } catch (e) {
+                            continue;
+                        }
+                        if (!rules) continue;
+                        for (const rule of Array.from(rules)) {
+                            if (rule.type === CSSRule.FONT_FACE_RULE) {
+                                const rawFam = (rule.style.getPropertyValue('font-family') || '').replace(/['"]/g, '').trim();
+                                if (!rawFam) continue;
+                                const lower = rawFam.toLowerCase();
+                                if (lower.includes('zev') || href.includes('zevheitc')) {
+                                    if (href.includes('zevheitc_f') || /[-_\s]f(\b|$)/i.test(rawFam)) {
+                                        foundF.add(rawFam);
+                                    } else {
+                                        foundN.add(rawFam);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    // 忽略跨網域樣式表讀取例外
+                }
+
+                // 方法 2：掃描 document.fonts (FontFaceSet)
+                if (document.fonts) {
+                    document.fonts.forEach((face) => {
+                        const fam = (face.family || '').replace(/['"]/g, '').trim();
+                        if (!fam) return;
+                        if (fam.toLowerCase().includes('zev')) {
+                            if (/[-_\s]f(\b|$)/i.test(fam)) {
+                                foundF.add(fam);
+                                if (face.status === 'loaded') fontReadyState.F = true;
+                            } else {
+                                foundN.add(fam);
+                                if (face.status === 'loaded') fontReadyState.N = true;
+                            }
+                        }
+                    });
+                }
+
+                if (foundN.size > 0) {
+                    detectedFonts.N = [...Array.from(foundN), ...detectedFonts.N.filter(f => !foundN.has(f))];
+                }
+                if (foundF.size > 0) {
+                    detectedFonts.F = [...Array.from(foundF), ...detectedFonts.F.filter(f => !foundF.has(f))];
+                }
+            }
+
+            function getActiveFontStack() {
+                const list = state.fontVariant === 'F' ? detectedFonts.F : detectedFonts.N;
+                const quoted = list.map(name => `"${name}"`).join(', ');
+                return `${quoted}, "Noto Sans TC", "Inter", sans-serif`;
+            }
+
+            function updateFontStatusUI() {
+                const v = state.fontVariant;
+                const isReady = fontReadyState[v];
+                if (isReady) {
+                    fontStatusBadge.textContent = `字體：宙黑體 ${v} 已就緒`;
+                    fontStatusBadge.className = 'text-[#111827] hidden sm:inline';
+                } else {
+                    fontStatusBadge.textContent = `字體：宙黑體 ${v} 載入中…`;
+                    fontStatusBadge.className = 'text-[#6B7280] hidden sm:inline';
+                }
+            }
+
+            /**
+             * 主動觸發目前輸入文字對應的 Webfont 子集載入，確保 Canvas 立即渲染宙黑體
+             */
+            async function ensureActiveFontLoaded() {
+                if (!document.fonts || !document.fonts.load) return;
+                inspectRegisteredZevFonts();
+                const v = state.fontVariant;
+                const primaryName = (v === 'F' ? detectedFonts.F[0] : detectedFonts.N[0]) || (v === 'F' ? 'ZevHeiTC-F' : 'ZevHeiTC-N');
+                const sampleText = `${state.title} ${state.subtitle} 慢萃日常`;
+
+                try {
+                    const loaded = await Promise.all([
+                        document.fonts.load(`${state.titleWeight} 48px "${primaryName}"`, sampleText),
+                        document.fonts.load(`400 28px "${primaryName}"`, sampleText)
+                    ]);
+                    if (loaded.some(arr => arr && arr.length > 0)) {
+                        fontReadyState[v] = true;
+                    }
+                } catch (e) {
+                    // 備援字體會自動接手
+                }
+                updateFontStatusUI();
+                renderCanvas();
+            }
+
+            if (document.fonts) {
+                document.fonts.ready.then(() => {
+                    inspectRegisteredZevFonts();
+                    ensureActiveFontLoaded();
+                });
+                document.fonts.addEventListener('loadingdone', () => {
+                    inspectRegisteredZevFonts();
+                    updateFontStatusUI();
+                    renderCanvas();
+                });
+            }
+
+            // =========================================================================
+            // 4. 色彩與文字測量輔助函式
+            // =========================================================================
+            function normalizeHex(hex) {
+                let c = (hex || '').trim();
+                if (!c.startsWith('#')) c = '#' + c;
+                if (/^#[0-9A-Fa-f]{6}$/.test(c)) return c.toUpperCase();
+                if (/^#[0-9A-Fa-f]{3}$/.test(c)) {
+                    return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}`.toUpperCase();
+                }
+                return null;
+            }
+
+            function hexToRgba(hex, alpha) {
+                const valid = normalizeHex(hex) || '#000000';
+                const r = parseInt(valid.slice(1, 3), 16);
+                const g = parseInt(valid.slice(3, 5), 16);
+                const b = parseInt(valid.slice(5, 7), 16);
+                return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
+            }
+
+            /**
+             * 精準計算含字距 (tracking) 的字串寬度
+             */
+            function measureTextWithTracking(c, text, tracking) {
+                const chars = Array.from(text || '');
+                if (chars.length === 0) return 0;
+                let total = 0;
+                for (let i = 0; i < chars.length; i++) {
+                    total += c.measureText(chars[i]).width;
+                    if (i < chars.length - 1) total += tracking;
+                }
+                return total;
+            }
+
+            /**
+             * 繪製含字距 (tracking) 的文字（完整相容所有瀏覽器）
+             */
+            function drawTextWithTracking(c, text, x, y, tracking, align) {
+                const chars = Array.from(text || '');
+                if (chars.length === 0) return;
+                const totalW = measureTextWithTracking(c, text, tracking);
+                let curX = x;
+                if (align === 'center') curX = x - totalW / 2;
+                else if (align === 'right') curX = x - totalW;
+
+                c.textAlign = 'left';
+                for (let i = 0; i < chars.length; i++) {
+                    c.fillText(chars[i], curX, y);
+                    curX += c.measureText(chars[i]).width + tracking;
+                }
+            }
+
+            // =========================================================================
+            // 5. 程式繪製高質感冷萃咖啡示範底圖（純 Canvas，零 CORS 問題）
+            // =========================================================================
+            function drawProceduralCoffeeBackground(c, w, h) {
+                // 1. 深焙暖棕空間漸層背景
+                const bgGrad = c.createLinearGradient(0, 0, w, h);
+                bgGrad.addColorStop(0, '#2B201A');
+                bgGrad.addColorStop(0.52, '#3D2C23');
+                bgGrad.addColorStop(1, '#1C1410');
+                c.fillStyle = bgGrad;
+                c.fillRect(0, 0, w, h);
+
+                // 2. 柔和窗光斜射光束
+                c.save();
+                const lightGrad = c.createRadialGradient(w * 0.72, h * 0.22, w * 0.05, w * 0.65, h * 0.28, w * 0.75);
+                lightGrad.addColorStop(0, 'rgba(217, 199, 184, 0.22)');
+                lightGrad.addColorStop(0.5, 'rgba(140, 98, 73, 0.10)');
+                lightGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                c.fillStyle = lightGrad;
+                c.fillRect(0, 0, w, h);
+                c.restore();
+
+                // 3. 木質桌面地平線
+                const tableY = h * 0.68;
+                const tableGrad = c.createLinearGradient(0, tableY, 0, h);
+                tableGrad.addColorStop(0, '#2A1D16');
+                tableGrad.addColorStop(1, '#140E0B');
+                c.fillStyle = tableGrad;
+                c.fillRect(0, tableY, w, h - tableY);
+
+                // 桌面微光分界線
+                c.fillStyle = 'rgba(217, 199, 184, 0.14)';
+                c.fillRect(0, tableY, w, 2);
+
+                // 4. 極簡冷萃玻璃杯與冰塊光影剪影
+                const cx = w * 0.5;
+                const glassW = w * 0.34;
+                const glassH = Math.min(h * 0.44, glassW * 1.48);
+                const glassTop = tableY - glassH + h * 0.06;
+                const glassBottom = tableY + h * 0.06;
+
+                // 杯底投影
+                c.save();
+                const shadowGrad = c.createRadialGradient(cx, glassBottom, 10, cx, glassBottom, glassW * 0.85);
+                shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+                shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                c.fillStyle = shadowGrad;
+                c.beginPath();
+                c.ellipse(cx, glassBottom + 8, glassW * 0.75, 28, 0, 0, Math.PI * 2);
+                c.fill();
+                c.restore();
+
+                // 玻璃杯外型路徑（微梯形）
+                const topHalf = glassW * 0.52;
+                const botHalf = glassW * 0.44;
+                c.save();
+                c.beginPath();
+                c.moveTo(cx - topHalf, glassTop);
+                c.lineTo(cx + topHalf, glassTop);
+                c.lineTo(cx + botHalf, glassBottom);
+                c.lineTo(cx - botHalf, glassBottom);
+                c.closePath();
+                c.clip();
+
+                // 琥珀深焙冷萃液體
+                const liqTop = glassTop + glassH * 0.14;
+                const liqGrad = c.createLinearGradient(cx, liqTop, cx, glassBottom);
+                liqGrad.addColorStop(0, '#6F452B');
+                liqGrad.addColorStop(0.35, '#3E2316');
+                liqGrad.addColorStop(1, '#160B07');
+                c.fillStyle = liqGrad;
+                c.fillRect(cx - topHalf, liqTop, topHalf * 2, glassBottom - liqTop);
+
+                // 幾何冰塊折射光感
+                const cubes = [
+                    { x: cx - glassW * 0.18, y: liqTop + 42, s: glassW * 0.24, rot: -0.14 },
+                    { x: cx + glassW * 0.14, y: liqTop + 62, s: glassW * 0.22, rot: 0.22 },
+                    { x: cx - glassW * 0.05, y: liqTop + 148, s: glassW * 0.25, rot: 0.08 }
+                ];
+                cubes.forEach(cb => {
+                    c.save();
+                    c.translate(cb.x, cb.y);
+                    c.rotate(cb.rot);
+                    c.fillStyle = 'rgba(246, 243, 238, 0.14)';
+                    c.strokeStyle = 'rgba(246, 243, 238, 0.28)';
+                    c.lineWidth = 2;
+                    c.fillRect(-cb.s / 2, -cb.s / 2, cb.s, cb.s);
+                    c.strokeRect(-cb.s / 2, -cb.s / 2, cb.s, cb.s);
+                    c.restore();
+                });
+
+                // 玻璃左側高光條
+                const specGrad = c.createLinearGradient(cx - topHalf, 0, cx - topHalf + 44, 0);
+                specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+                specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                c.fillStyle = specGrad;
+                c.fillRect(cx - topHalf + 12, glassTop, 44, glassH);
+
+                c.restore();
+
+                // 玻璃杯細微輪廓線
+                c.save();
+                c.beginPath();
+                c.moveTo(cx - topHalf, glassTop);
+                c.lineTo(cx + topHalf, glassTop);
+                c.lineTo(cx + botHalf, glassBottom);
+                c.lineTo(cx - botHalf, glassBottom);
+                c.closePath();
+                c.strokeStyle = 'rgba(246, 243, 238, 0.26)';
+                c.lineWidth = 3;
+                c.stroke();
+                c.restore();
+            }
+
+            /**
+             * 將底圖（上傳圖片或程式示範底圖）繪製至離屏 baseCanvas
+             */
+            function renderBaseImageLayer(w, h) {
+                baseCanvas.width = w;
+                baseCanvas.height = h;
+                baseCtx.clearRect(0, 0, w, h);
+
+                if (state.bgImage) {
+                    // Contain 模式底色
+                    baseCtx.fillStyle = '#1C1410';
+                    baseCtx.fillRect(0, 0, w, h);
+
+                    const img = state.bgImage;
+                    const scale = state.fitMode === 'cover'
+                        ? Math.max(w / img.width, h / img.height)
+                        : Math.min(w / img.width, h / img.height);
+                    const dw = img.width * scale;
+                    const dh = img.height * scale;
+                    const dx = (w - dw) / 2;
+                    // 垂直位置微調（-50% ~ +50%）
+                    const offsetPx = (state.imgOffsetY / 100) * h;
+                    const dy = (h - dh) / 2 + offsetPx;
+
+                    baseCtx.drawImage(img, dx, dy, dw, dh);
+                } else {
+                    drawProceduralCoffeeBackground(baseCtx, w, h);
+                }
+            }
+
+            /**
+             * 產生邊緣延伸緩衝畫布，避免高斯模糊在四邊出現暗邊滲漏
+             */
+            function drawBlurredRegion(targetCtx, w, h, rect, blurPx) {
+                const pad = Math.ceil(blurPx * 2.2);
+                paddedCanvas.width = w + pad * 2;
+                paddedCanvas.height = h + pad * 2;
+
+                // 繪製中央原圖
+                paddedCtx.drawImage(baseCanvas, pad, pad);
+
+                // 將四邊 1px 像素向外延伸填滿 padding，徹底消除模糊黑邊
+                paddedCtx.drawImage(baseCanvas, 0, 0, w, 1, pad, 0, w, pad);                     // 上邊
+                paddedCtx.drawImage(baseCanvas, 0, h - 1, w, 1, pad, pad + h, w, pad);           // 下邊
+                paddedCtx.drawImage(baseCanvas, 0, 0, 1, h, 0, pad, pad, h);                     // 左邊
+                paddedCtx.drawImage(baseCanvas, w - 1, 0, 1, h, pad + w, pad, pad, h);           // 右邊
+                // 四角延伸
+                paddedCtx.drawImage(baseCanvas, 0, 0, 1, 1, 0, 0, pad, pad);
+                paddedCtx.drawImage(baseCanvas, w - 1, 0, 1, 1, pad + w, 0, pad, pad);
+                paddedCtx.drawImage(baseCanvas, 0, h - 1, 1, 1, 0, pad + h, pad, pad);
+                paddedCtx.drawImage(baseCanvas, w - 1, h - 1, 1, 1, pad + w, pad + h, pad, pad);
+
+                targetCtx.save();
+                targetCtx.beginPath();
+                targetCtx.rect(rect.x, rect.y, rect.w, rect.h);
+                targetCtx.clip();
+                targetCtx.filter = `blur(${blurPx}px)`;
+                targetCtx.drawImage(paddedCanvas, -pad, -pad);
+                targetCtx.filter = 'none';
+                targetCtx.restore();
+            }
+
+            // =========================================================================
+            // 6. 文字排版計算與主畫布渲染
+            // =========================================================================
+            function computeTextLayout(c, w, h) {
+                const fontStack = getActiveFontStack();
+                const titleLines = (state.title || '').split('\n').filter((line, idx, arr) => line.length > 0 || arr.length === 1);
+                const subtitleText = (state.subtitle || '').trim();
+                const titleLineH = Math.round(state.titleSize * 1.24);
+                const subGap = subtitleText ? Math.round(state.titleSize * 0.34) : 0;
+                const subH = subtitleText ? Math.round(state.subtitleSize * 1.35) : 0;
+
+                // 測量最大文字寬度（供「文字區塊」與「模糊文字框」精準包覆）
+                let maxLineW = 0;
+                c.font = `${state.titleWeight} ${state.titleSize}px ${fontStack}`;
+                titleLines.forEach(line => {
+                    const lw = measureTextWithTracking(c, line, state.letterSpacing);
+                    if (lw > maxLineW) maxLineW = lw;
+                });
+
+                if (subtitleText) {
+                    c.font = `400 ${state.subtitleSize}px ${fontStack}`;
+                    const sw = measureTextWithTracking(c, subtitleText, Math.max(1, Math.round(state.letterSpacing * 0.75)));
+                    if (sw > maxLineW) maxLineW = sw;
+                }
+
+                const totalTextH = titleLines.length * titleLineH + subGap + subH;
+                const marginX = 88;
+                const marginY = 92;
+
+                // 依位置決定文字區塊的起始 Y
+                let blockTopY;
+                if (state.position === 'top') {
+                    blockTopY = marginY;
+                } else if (state.position === 'center') {
+                    blockTopY = Math.round((h - totalTextH) / 2);
+                } else {
+                    blockTopY = h - marginY - totalTextH;
+                }
+
+                // 依對齊方式決定文字錨點 X
+                let anchorX;
+                if (state.textAlign === 'left') anchorX = marginX;
+                else if (state.textAlign === 'right') anchorX = w - marginX;
+                else anchorX = w / 2;
+
+                // 計算文字框矩形（直角無圓角）
+                const padX = 56;
+                const padY = 44;
+                const boxW = Math.min(w - 80, Math.max(260, maxLineW + padX * 2));
+                const boxH = totalTextH + padY * 2;
+                let boxX;
+                if (state.textAlign === 'left') boxX = Math.max(40, anchorX - padX);
+                else if (state.textAlign === 'right') boxX = Math.min(w - 40 - boxW, anchorX - boxW + padX);
+                else boxX = (w - boxW) / 2;
+
+                const boxY = Math.max(36, Math.min(h - 36 - boxH, blockTopY - padY));
+
+                return {
+                    fontStack,
+                    titleLines,
+                    subtitleText,
+                    titleLineH,
+                    subGap,
+                    totalTextH,
+                    blockTopY,
+                    anchorX,
+                    textBoxRect: { x: Math.round(boxX), y: Math.round(boxY), w: Math.round(boxW), h: Math.round(boxH) }
+                };
+            }
+
+            /**
+             * 計算滿版色帶 / 漸層 / 模糊帶的區域矩形
+             */
+            function computeBandRect(w, h) {
+                const bandH = Math.round((state.backdropRange / 100) * h);
+                if (state.position === 'top') {
+                    return { x: 0, y: 0, w, h: bandH };
+                } else if (state.position === 'center') {
+                    return { x: 0, y: Math.round((h - bandH) / 2), w, h: bandH };
+                } else {
+                    return { x: 0, y: h - bandH, w, h: bandH };
+                }
+            }
+
+            function renderCanvas() {
+                const preset = SIZE_PRESETS[state.sizeKey];
+                const w = preset.w;
+                const h = preset.h;
+
+                if (canvas.width !== w || canvas.height !== h) {
+                    canvas.width = w;
+                    canvas.height = h;
+                }
+
+                // 1. 繪製底圖層
+                renderBaseImageLayer(w, h);
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(baseCanvas, 0, 0);
+
+                // 2. 預先計算文字排版（色塊/模糊文字框需要精準尺寸）
+                const layout = computeTextLayout(ctx, w, h);
+                const alpha = state.backdropOpacity / 100;
+                const bColor = normalizeHex(state.backdropColor) || '#000000';
+                const bandRect = computeBandRect(w, h);
+
+                // 3. 繪製四大壓字底襯模式
+                if (state.mode === 'dark-gradient' || state.mode === 'white-gradient') {
+                    ctx.save();
+                    let grad;
+                    if (state.position === 'bottom') {
+                        grad = ctx.createLinearGradient(0, h, 0, h - bandRect.h);
+                        grad.addColorStop(0, hexToRgba(bColor, alpha));
+                        grad.addColorStop(0.45, hexToRgba(bColor, alpha * 0.72));
+                        grad.addColorStop(0.78, hexToRgba(bColor, alpha * 0.25));
+                        grad.addColorStop(1, hexToRgba(bColor, 0));
+                    } else if (state.position === 'top') {
+                        grad = ctx.createLinearGradient(0, 0, 0, bandRect.h);
+                        grad.addColorStop(0, hexToRgba(bColor, alpha));
+                        grad.addColorStop(0.45, hexToRgba(bColor, alpha * 0.72));
+                        grad.addColorStop(0.78, hexToRgba(bColor, alpha * 0.25));
+                        grad.addColorStop(1, hexToRgba(bColor, 0));
+                    } else {
+                        // 置中帶狀漸層（上下平滑羽化至透明）
+                        grad = ctx.createLinearGradient(0, bandRect.y, 0, bandRect.y + bandRect.h);
+                        grad.addColorStop(0, hexToRgba(bColor, 0));
+                        grad.addColorStop(0.28, hexToRgba(bColor, alpha * 0.78));
+                        grad.addColorStop(0.5, hexToRgba(bColor, alpha));
+                        grad.addColorStop(0.72, hexToRgba(bColor, alpha * 0.78));
+                        grad.addColorStop(1, hexToRgba(bColor, 0));
+                    }
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(bandRect.x, bandRect.y, bandRect.w, bandRect.h);
+                    ctx.restore();
+                } else if (state.mode === 'solid-block') {
+                    // 純色直角矩形底襯（無圓角）
+                    const rect = state.solidStyle === 'box' ? layout.textBoxRect : bandRect;
+                    ctx.save();
+                    ctx.fillStyle = hexToRgba(bColor, alpha);
+                    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+                    ctx.restore();
+                } else if (state.mode === 'blur-backdrop') {
+                    // 高斯模糊壓底 + 半透明色調疊加
+                    let rect;
+                    if (state.blurStyle === 'full') rect = { x: 0, y: 0, w, h };
+                    else if (state.blurStyle === 'box') rect = layout.textBoxRect;
+                    else rect = bandRect;
+
+                    drawBlurredRegion(ctx, w, h, rect, state.blurRadius);
+
+                    ctx.save();
+                    ctx.fillStyle = hexToRgba(bColor, alpha);
+                    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+                    // 滿版模糊帶與模糊文字框加上極細 1px 玻璃邊界線
+                    if (state.blurStyle !== 'full') {
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeRect(rect.x + 0.75, rect.y + 0.75, rect.w - 1.5, rect.h - 1.5);
+                    }
+                    ctx.restore();
+                }
+
+                // 4. 繪製主標題與副標題（宙黑體 Zev Hei TC）
+                const tColor = normalizeHex(state.textColor) || '#FFFFFF';
+                ctx.save();
+                ctx.fillStyle = tColor;
+                ctx.textBaseline = 'top';
+
+                // 主標題多行
+                ctx.font = `${state.titleWeight} ${state.titleSize}px ${layout.fontStack}`;
+                let curY = layout.blockTopY;
+                layout.titleLines.forEach((line) => {
+                    drawTextWithTracking(ctx, line, layout.anchorX, curY, state.letterSpacing, state.textAlign);
+                    curY += layout.titleLineH;
+                });
+
+                // 副標題 / 關鍵詞
+                if (layout.subtitleText) {
+                    curY += layout.subGap;
+                    ctx.font = `400 ${state.subtitleSize}px ${layout.fontStack}`;
+                    ctx.globalAlpha = 0.88;
+                    const subTracking = Math.max(1, Math.round(state.letterSpacing * 0.75));
+                    drawTextWithTracking(ctx, layout.subtitleText, layout.anchorX, curY, subTracking, state.textAlign);
+                    ctx.globalAlpha = 1;
+                }
+                ctx.restore();
+
+                // 5. 更新介面狀態文字與舞台縮放
+                const modeInfo = MODE_LABELS[state.mode];
+                sidebarMetaBadge.textContent = `${preset.label} · ${modeInfo.zh}`;
+                dimStatusBadge.textContent = `${w} × ${h} px`;
+                modeStatusBadge.textContent = modeInfo.zh;
+                updateDownloadLabel();
+                fitCanvasToStage();
+            }
+
+            // =========================================================================
+            // 7. 舞台自適應縮放與 UI 輔助
+            // =========================================================================
+            function fitCanvasToStage() {
+                const rect = stageContainer.getBoundingClientRect();
+                const pad = window.innerWidth < 640 ? 28 : 56;
+                const availW = Math.max(120, rect.width - pad);
+                const availH = Math.max(120, rect.height - pad);
+                const scale = Math.min(1, availW / canvas.width, availH / canvas.height);
+
+                canvas.style.width = `${Math.round(canvas.width * scale)}px`;
+                canvas.style.height = `${Math.round(canvas.height * scale)}px`;
+                zoomPercentLabel.textContent = `${Math.round(scale * 100)}%`;
+            }
+
+            function getOutputFilename() {
+                const ext = exportFormatSelect.options[exportFormatSelect.selectedIndex].dataset.ext || 'png';
+                const slug = MODE_LABELS[state.mode].slug;
+                return `ig-post-${state.sizeKey}-${slug}.${ext}`;
+            }
+
+            function updateDownloadLabel() {
+                downloadBtnText.textContent = `下載圖檔 (${getOutputFilename()})`;
+            }
+
+            function showStatus(msg) {
+                statusText.textContent = msg;
+                statusBar.classList.remove('opacity-0');
+                if (statusTimer) clearTimeout(statusTimer);
+                statusTimer = setTimeout(() => statusBar.classList.add('opacity-0'), 2400);
+            }
+
+            function setButtonGroupActive(btns, attr, activeVal, activeClass, inactiveClass) {
+                btns.forEach(btn => {
+                    btn.className = btn.dataset[attr] === activeVal ? activeClass : inactiveClass;
+                });
+            }
+
+            function setBackdropColor(hex) {
+                const valid = normalizeHex(hex);
+                if (!valid) return;
+                state.backdropColor = valid;
+                backdropColorPicker.value = valid;
+                backdropColorHex.value = valid;
+                renderCanvas();
+            }
+
+            function setTextColor(hex) {
+                const valid = normalizeHex(hex);
+                if (!valid) return;
+                state.textColor = valid;
+                textColorPicker.value = valid;
+                textColorHex.value = valid;
+                renderCanvas();
+            }
+
+            function loadBgImageFile(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    showStatus('請選擇有效的圖片檔案');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.bgImage = img;
+                        uploadThumbImg.src = ev.target.result;
+                        uploadThumbImg.classList.remove('hidden');
+                        uploadThumbIcon.classList.add('hidden');
+                        uploadImgName.textContent = file.name;
+                        clearImgBtn.classList.remove('hidden');
+                        renderCanvas();
+                        showStatus('已置入自訂底圖');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            // =========================================================================
+            // 8. 事件綁定
+            // =========================================================================
+            // 四大底襯模式切換（含智慧預設色與文字色建議）
+            modeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.mode = btn.dataset.mode;
+                    setButtonGroupActive(
+                        modeBtns, 'mode', state.mode,
+                        'mode-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
+                        'mode-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
+                    );
+
+                    solidSubOptions.classList.toggle('hidden', state.mode !== 'solid-block');
+                    blurSubOptions.classList.toggle('hidden', state.mode !== 'blur-backdrop');
+
+                    // 依模式自動調整建議底襯色、不透明度與文字色
+                    if (state.mode === 'dark-gradient') {
+                        setBackdropColor('#000000');
+                        setTextColor('#FFFFFF');
+                        state.backdropOpacity = 86;
+                    } else if (state.mode === 'white-gradient') {
+                        setBackdropColor('#FFFFFF');
+                        setTextColor('#111827');
+                        state.backdropOpacity = 92;
+                    } else if (state.mode === 'solid-block') {
+                        setBackdropColor('#3B2820');
+                        setTextColor('#FFFFFF');
+                        state.backdropOpacity = 94;
+                    } else if (state.mode === 'blur-backdrop') {
+                        setBackdropColor('#000000');
+                        setTextColor('#FFFFFF');
+                        state.backdropOpacity = 32;
+                    }
+                    backdropOpacitySlider.value = state.backdropOpacity;
+                    backdropOpacityValue.textContent = `${state.backdropOpacity}%`;
+                    renderCanvas();
+                });
+            });
+
+            // 色塊子樣式
+            solidStyleBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.solidStyle = btn.dataset.solidStyle;
+                    setButtonGroupActive(
+                        solidStyleBtns, 'solidStyle', state.solidStyle,
+                        'solid-style-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
+                        'solid-style-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
+                    );
+                    renderCanvas();
+                });
+            });
+
+            // 模糊子樣式與強度
+            blurStyleBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.blurStyle = btn.dataset.blurStyle;
+                    setButtonGroupActive(
+                        blurStyleBtns, 'blurStyle', state.blurStyle,
+                        'blur-style-btn h-7 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
+                        'blur-style-btn h-7 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
+                    );
+                    renderCanvas();
+                });
+            });
+            blurRadiusSlider.addEventListener('input', (e) => {
+                state.blurRadius = parseInt(e.target.value, 10);
+                blurRadiusValue.textContent = `${state.blurRadius}px`;
+                renderCanvas();
+            });
+
+            // 位置切換
+            posBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.position = btn.dataset.pos;
+                    setButtonGroupActive(
+                        posBtns, 'pos', state.position,
+                        'pos-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
+                        'pos-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
+                    );
+                    renderCanvas();
+                });
+            });
+
+            // 底襯範圍、不透明度與顏色
+            backdropRangeSlider.addEventListener('input', (e) => {
+                state.backdropRange = parseInt(e.target.value, 10);
+                backdropRangeValue.textContent = `${state.backdropRange}%`;
+                renderCanvas();
+            });
+            backdropOpacitySlider.addEventListener('input', (e) => {
+                state.backdropOpacity = parseInt(e.target.value, 10);
+                backdropOpacityValue.textContent = `${state.backdropOpacity}%`;
+                renderCanvas();
+            });
+            backdropColorPicker.addEventListener('input', (e) => setBackdropColor(e.target.value));
+            backdropColorHex.addEventListener('input', (e) => {
+                const v = normalizeHex(e.target.value);
+                if (v) { state.backdropColor = v; backdropColorPicker.value = v; renderCanvas(); }
+            });
+            backdropColorHex.addEventListener('blur', () => setBackdropColor(backdropColorHex.value || state.backdropColor));
+            bcolorSwatches.forEach(btn => btn.addEventListener('click', () => setBackdropColor(btn.dataset.bcolor)));
+
+            // 畫布尺寸切換
+            sizeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.sizeKey = btn.dataset.size;
+                    setButtonGroupActive(
+                        sizeBtns, 'size', state.sizeKey,
+                        'size-btn py-1.5 px-2 rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors flex items-center justify-between font-mono text-[11px] tabular-nums cursor-pointer',
+                        'size-btn py-1.5 px-2 rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors flex items-center justify-between font-mono text-[11px] tabular-nums cursor-pointer'
+                    );
+                    renderCanvas();
+                });
+            });
+
+            // 底圖上傳與拖曳
+            uploadDropZone.addEventListener('click', () => bgImgInput.click());
+            bgImgInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) loadBgImageFile(e.target.files[0]);
+            });
+            uploadDropZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadDropZone.classList.add('drop-active'); });
+            uploadDropZone.addEventListener('dragleave', () => uploadDropZone.classList.remove('drop-active'));
+            uploadDropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadDropZone.classList.remove('drop-active');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) loadBgImageFile(e.dataTransfer.files[0]);
+            });
+            clearImgBtn.addEventListener('click', () => {
+                state.bgImage = null;
+                bgImgInput.value = '';
+                uploadThumbImg.src = '';
+                uploadThumbImg.classList.add('hidden');
+                uploadThumbIcon.classList.remove('hidden');
+                uploadImgName.textContent = '點擊或拖曳圖片至此';
+                clearImgBtn.classList.add('hidden');
+                renderCanvas();
+                showStatus('已還原示範底圖');
+            });
+
+            // 右側舞台直接拖曳底圖
+            stageContainer.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                stageDropOverlay.classList.remove('hidden');
+                stageDropOverlay.classList.add('flex');
+            });
+            stageContainer.addEventListener('dragleave', (e) => {
+                if (!stageContainer.contains(e.relatedTarget)) {
+                    stageDropOverlay.classList.add('hidden');
+                    stageDropOverlay.classList.remove('flex');
+                }
+            });
+            stageContainer.addEventListener('drop', (e) => {
+                e.preventDefault();
+                stageDropOverlay.classList.add('hidden');
+                stageDropOverlay.classList.remove('flex');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) loadBgImageFile(e.dataTransfer.files[0]);
+            });
+
+            // 圖片適應模式與垂直位移
+            fitBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.fitMode = btn.dataset.fit;
+                    setButtonGroupActive(
+                        fitBtns, 'fit', state.fitMode,
+                        'fit-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
+                        'fit-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
+                    );
+                    renderCanvas();
+                });
+            });
+            imgOffsetYSlider.addEventListener('input', (e) => {
+                state.imgOffsetY = parseInt(e.target.value, 10);
+                imgOffsetYValue.textContent = `${state.imgOffsetY > 0 ? '+' : ''}${state.imgOffsetY}%`;
+                renderCanvas();
+            });
+
+            // 宙黑體 N / F 切換
+            fontVariantBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.fontVariant = btn.dataset.font;
+                    setButtonGroupActive(
+                        fontVariantBtns, 'font', state.fontVariant,
+                        'font-variant-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
+                        'font-variant-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
+                    );
+                    updateFontStatusUI();
+                    ensureActiveFontLoaded();
+                });
+            });
+
+            // 文字內容與排版控制
+            titleInput.addEventListener('input', (e) => {
+                state.title = e.target.value;
+                renderCanvas();
+                ensureActiveFontLoaded();
+            });
+            titleSizeSlider.addEventListener('input', (e) => {
+                state.titleSize = parseInt(e.target.value, 10);
+                titleSizeValue.textContent = `${state.titleSize}px`;
+                renderCanvas();
+            });
+            weightBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.titleWeight = parseInt(btn.dataset.weight, 10);
+                    setButtonGroupActive(
+                        weightBtns, 'weight', String(state.titleWeight),
+                        'weight-btn h-7 font-mono text-[11px] rounded-[4px] border border-[#111827] bg-[#111827] text-white cursor-pointer',
+                        'weight-btn h-7 font-mono text-[11px] rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] cursor-pointer'
+                    );
+                    ensureActiveFontLoaded();
+                });
+            });
+            subtitleInput.addEventListener('input', (e) => {
+                state.subtitle = e.target.value;
+                renderCanvas();
+                ensureActiveFontLoaded();
+            });
+            subtitleSizeSlider.addEventListener('input', (e) => {
+                state.subtitleSize = parseInt(e.target.value, 10);
+                subtitleSizeValue.textContent = `${state.subtitleSize}px`;
+                renderCanvas();
+            });
+            letterSpacingSlider.addEventListener('input', (e) => {
+                state.letterSpacing = parseInt(e.target.value, 10);
+                letterSpacingValue.textContent = `${state.letterSpacing}px`;
+                renderCanvas();
+            });
+            alignBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.textAlign = btn.dataset.align;
+                    setButtonGroupActive(
+                        alignBtns, 'align', state.textAlign,
+                        'align-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
+                        'align-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
+                    );
+                    renderCanvas();
+                });
+            });
+
+            textColorPicker.addEventListener('input', (e) => setTextColor(e.target.value));
+            textColorHex.addEventListener('input', (e) => {
+                const v = normalizeHex(e.target.value);
+                if (v) { state.textColor = v; textColorPicker.value = v; renderCanvas(); }
+            });
+            textColorHex.addEventListener('blur', () => setTextColor(textColorHex.value || state.textColor));
+            tcolorSwatches.forEach(btn => btn.addEventListener('click', () => setTextColor(btn.dataset.tcolor)));
+
+            // 輸出格式與下載
+            exportFormatSelect.addEventListener('change', updateDownloadLabel);
+            window.addEventListener('resize', fitCanvasToStage);
+
+            downloadBtn.addEventListener('click', () => {
+                try {
+                    renderCanvas();
+                    const mimeType = exportFormatSelect.value;
+                    const filename = getOutputFilename();
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            showStatus('匯出失敗，請重試');
+                            return;
+                        }
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = filename;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        showStatus(`已下載 ${filename}`);
+                    }, mimeType, 0.95);
+                } catch (err) {
+                    console.error('匯出錯誤:', err);
+                    showStatus('匯出發生錯誤');
+                }
+            });
+
+            // 初始渲染與字體偵測
+            inspectRegisteredZevFonts();
+            updateFontStatusUI();
+            renderCanvas();
+            ensureActiveFontLoaded();
+        });
+    </script>
+</body>
+</html>

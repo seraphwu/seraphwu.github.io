@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IG 貼文 Mockup 產生器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 工程製圖點陣畫布背景 */
+        .dot-grid-workspace {
+            background-color: #F4F5F7;
+            background-image: radial-gradient(#D1D5DB 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        /* 等寬數字對齊 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 拖曳檔案進入時的提示樣式 */
+        .drop-active {
+            border-color: #111827 !important;
+            background-color: #F3F4F6 !important;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col lg:flex-row bg-[#F4F5F7] text-[#111827] font-sans antialiased selection:bg-[#111827] selection:text-white">
+
+    <!-- 左側 / 頂部：屬性檢視器面板 (Inspector Panel) -->
+    <aside class="w-full lg:w-[330px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E4E9] flex flex-col max-h-[52vh] lg:max-h-screen z-10">
+
+        <!-- 頂部工具標題列 -->
+        <div class="h-11 px-4 border-b border-[#E2E4E9] flex items-center justify-between shrink-0">
+            <span class="text-[13px] font-semibold tracking-tight text-[#111827]">IG 貼文 Mockup 產生器</span>
+            <span id="sidebarMetaBadge" class="font-mono text-[11px] text-[#6B7280] tabular-nums">4:5 · macOS 陰影</span>
+        </div>
+
+        <!-- 可捲動參數表單區 -->
+        <div class="flex-1 overflow-y-auto divide-y divide-[#E2E4E9]">
+
+            <!-- 區塊 1：外觀與外框 (置頂，免捲動直接可見) -->
+            <div class="p-4 space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">外觀與外框</span>
+                    <span class="font-mono text-[11px] text-[#9CA3AF]">APPEARANCE</span>
+                </div>
+
+                <!-- 外觀模式 -->
+                <div class="space-y-1.5">
+                    <label class="block text-[12px] text-[#374151] font-medium">外觀模式</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" data-theme="dark"
+                            class="theme-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                            深色模式
+                        </button>
+                        <button type="button" data-theme="light"
+                            class="theme-btn h-8 px-2 text-[12px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            淺色模式
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 外框模式 -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[12px] text-[#374151] font-medium">外框模式</label>
+                        <span id="frameSizeHint" class="font-mono text-[10px] text-[#6B7280] tabular-nums">1400×2680 透明留白</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-frame="shadow"
+                            class="frame-btn h-8 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                            macOS 陰影
+                        </button>
+                        <button type="button" data-frame="ios"
+                            class="frame-btn h-8 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            iOS 圓角
+                        </button>
+                        <button type="button" data-frame="flat"
+                            class="frame-btn h-8 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            直角滿版
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 2：貼文比例 -->
+            <div class="p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">貼文比例</span>
+                    <span class="font-mono text-[11px] text-[#9CA3AF]">PX</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" data-format="1x1"
+                        class="format-btn py-1.5 px-1 rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors flex flex-col items-center justify-center leading-tight cursor-pointer">
+                        <span class="font-mono text-[11px] font-medium tabular-nums">1:1</span>
+                        <span class="font-mono text-[10px] opacity-70 mt-0.5 tabular-nums">1080×1080</span>
+                    </button>
+                    <button type="button" data-format="4x5"
+                        class="format-btn py-1.5 px-1 rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors flex flex-col items-center justify-center leading-tight cursor-pointer">
+                        <span class="font-mono text-[11px] font-medium tabular-nums">4:5</span>
+                        <span class="font-mono text-[10px] opacity-80 mt-0.5 tabular-nums">1080×1350</span>
+                    </button>
+                    <button type="button" data-format="3x4"
+                        class="format-btn py-1.5 px-1 rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors flex flex-col items-center justify-center leading-tight cursor-pointer">
+                        <span class="font-mono text-[11px] font-medium tabular-nums">3:4</span>
+                        <span class="font-mono text-[10px] opacity-70 mt-0.5 tabular-nums">1080×1440</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 區塊 3：圖片上傳 -->
+            <div class="p-4 space-y-3.5">
+                <span class="block text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">圖片上傳</span>
+
+                <!-- 貼文圖片 -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[12px] text-[#374151]">貼文圖片</label>
+                        <button type="button" id="clearPostImgBtn" class="text-[11px] text-[#6B7280] hover:text-[#111827] hidden cursor-pointer">清除圖片</button>
+                    </div>
+                    <div id="postDropZone"
+                        class="relative border border-dashed border-[#D1D5DB] rounded-[4px] bg-[#FAFAFA] hover:border-[#111827] transition-colors p-2.5 flex items-center gap-2.5 cursor-pointer">
+                        <input type="file" id="postImgInput" accept="image/*" class="hidden">
+                        <div class="w-9 h-9 rounded-[3px] border border-[#E2E4E9] bg-white shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg id="postThumbIcon" class="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                            </svg>
+                            <img id="postThumbImg" src="" alt="貼文縮圖" class="w-full h-full object-cover hidden">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div id="postImgName" class="text-[12px] text-[#374151] font-medium truncate">點擊或拖曳圖片至此</div>
+                            <div class="text-[10px] text-[#9CA3AF] font-mono">也可直接拖曳至右側畫布</div>
+                        </div>
+                    </div>
+
+                    <!-- 圖片適應模式 -->
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" data-fit="cover"
+                            class="fit-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer">
+                            填滿裁切 (Cover)
+                        </button>
+                        <button type="button" data-fit="contain"
+                            class="fit-btn h-7 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer">
+                            完整置入 (Contain)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 大頭貼圖片 -->
+                <div class="pt-1 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-full border border-[#D1D5DB] bg-[#3B2820] text-[#F6F3EE] flex items-center justify-center overflow-hidden shrink-0 font-mono text-[11px] font-semibold">
+                            <span id="avatarDefaultText">SB</span>
+                            <img id="avatarThumbImg" src="" alt="大頭貼預覽" class="w-full h-full object-cover hidden">
+                        </div>
+                        <span class="text-[12px] text-[#374151] truncate">大頭貼圖片</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <input type="file" id="avatarImgInput" accept="image/*" class="hidden">
+                        <button type="button" id="uploadAvatarBtn"
+                            class="h-7 px-2.5 text-[11px] font-medium text-[#374151] border border-[#D1D5DB] rounded-[4px] bg-white hover:border-[#111827] hover:text-[#111827] transition-colors cursor-pointer">
+                            上傳
+                        </button>
+                        <button type="button" id="clearAvatarBtn"
+                            class="h-7 px-2 text-[11px] text-[#6B7280] border border-[#E2E4E9] rounded-[4px] bg-[#F9FAFB] hover:border-[#111827] hover:text-[#111827] transition-colors cursor-pointer">
+                            清除
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 4：帳號與文字 -->
+            <div class="p-4 space-y-3">
+                <span class="block text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">帳號與文字</span>
+
+                <div class="grid grid-cols-[90px_1fr] gap-2">
+                    <div>
+                        <label for="statusTimeInput" class="block text-[11px] text-[#6B7280] mb-1">狀態列時間</label>
+                        <input type="text" id="statusTimeInput" value="09:41" maxlength="8"
+                            class="w-full h-8 px-2 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] text-center text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                    </div>
+                    <div>
+                        <label for="bottomUserInput" class="block text-[11px] text-[#6B7280] mb-1">帳號名稱</label>
+                        <input type="text" id="bottomUserInput" value="slowbrew.coffee"
+                            class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] text-[#111827] focus:outline-none focus:border-[#111827]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="headerUserInput" class="block text-[11px] text-[#6B7280] mb-1">頂部顯示名稱</label>
+                        <input type="text" id="headerUserInput" value="你"
+                            class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] text-[#111827] focus:outline-none focus:border-[#111827]">
+                    </div>
+                    <div>
+                        <label for="timestampInput" class="block text-[11px] text-[#6B7280] mb-1">發文時間</label>
+                        <input type="text" id="timestampInput" value="6秒前"
+                            class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] text-[#111827] focus:outline-none focus:border-[#111827]">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="captionInput" class="block text-[11px] text-[#6B7280] mb-1">貼文文案</label>
+                    <textarea id="captionInput" rows="3"
+                        class="w-full px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] leading-relaxed text-[#111827] resize-none focus:outline-none focus:border-[#111827]">Quiet mornings start with 16-hour cold brew.
+#slowbrew #coldbrew</textarea>
+                </div>
+
+                <!-- 輪播頁碼開關與輸入 -->
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <label class="flex items-center gap-2 text-[12px] text-[#374151] cursor-pointer select-none">
+                        <input type="checkbox" id="showCarouselToggle" checked
+                            class="w-3.5 h-3.5 rounded-[3px] border-[#D1D5DB] accent-[#111827] cursor-pointer">
+                        <span>顯示輪播頁碼與圓點</span>
+                    </label>
+                    <input type="text" id="carouselBadgeInput" value="1/3" maxlength="7" placeholder="1/3"
+                        class="w-16 h-7 px-2 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] text-center text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
+                </div>
+
+                <!-- 顯示動態島 -->
+                <div class="flex items-center justify-between pt-0.5">
+                    <label for="showDynamicIslandToggle" class="text-[12px] text-[#374151] cursor-pointer select-none">顯示動態島</label>
+                    <input type="checkbox" id="showDynamicIslandToggle" checked
+                        class="w-3.5 h-3.5 rounded-[3px] border-[#D1D5DB] accent-[#111827] cursor-pointer">
+                </div>
+
+                <!-- 顯示底部回覆列 -->
+                <div class="flex items-center justify-between">
+                    <label for="showReplyBarToggle" class="text-[12px] text-[#374151] cursor-pointer select-none">顯示底部回覆列</label>
+                    <input type="checkbox" id="showReplyBarToggle" checked
+                        class="w-3.5 h-3.5 rounded-[3px] border-[#D1D5DB] accent-[#111827] cursor-pointer">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 底部固定匯出操作區 -->
+        <div class="p-4 border-t border-[#E2E4E9] bg-[#FAFAFA] space-y-2.5 shrink-0">
+            <div class="flex items-center justify-between gap-2">
+                <label for="exportFormatSelect" class="text-[12px] text-[#374151] shrink-0">輸出格式</label>
+                <select id="exportFormatSelect"
+                    class="w-44 h-8 px-2 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[11px] text-[#111827] focus:outline-none focus:border-[#111827]">
+                    <option value="image/png" data-ext="png" selected>PNG (透明背景)</option>
+                    <option value="image/jpeg" data-ext="jpg">JPEG (自動補白底)</option>
+                    <option value="image/webp" data-ext="webp">WebP (透明背景)</option>
+                </select>
+            </div>
+
+            <button type="button" id="downloadBtn"
+                class="w-full h-9 px-3 bg-[#111827] hover:bg-[#1F2937] active:bg-black text-white text-[12px] font-medium rounded-[4px] flex items-center justify-center transition-colors cursor-pointer">
+                <span id="downloadBtnText" class="font-mono tracking-tight truncate">下載圖檔 (ig-mockup-4x5-dark-shadow.png)</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- 右側 / 下方：工程製圖點陣畫布工作區 -->
+    <main class="flex-1 dot-grid-workspace flex flex-col min-w-0 min-h-0 relative">
+
+        <!-- 工作區頂部狀態列 -->
+        <div class="h-11 px-4 border-b border-[#E2E4E9] bg-white/80 backdrop-blur-[2px] flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5 font-mono text-[12px] text-[#4B5563] tabular-nums truncate">
+                <span id="canvasDimBadge" class="text-[#111827] font-medium">1400 × 2680 px</span>
+                <span class="text-[#D1D5DB]">|</span>
+                <span id="themeFrameBadge">深色模式 · macOS 陰影</span>
+            </div>
+            <div class="font-mono text-[11px] text-[#6B7280] tabular-nums shrink-0 ml-2">
+                檢視縮放 <span id="zoomPercentLabel" class="text-[#111827] font-medium">100%</span>
+            </div>
+        </div>
+
+        <!-- 置中畫布預覽舞台（支援直接拖曳圖片置入） -->
+        <div id="stageContainer" class="flex-1 p-6 sm:p-10 flex items-center justify-center overflow-hidden relative">
+            <canvas id="previewCanvas" class="block"></canvas>
+
+            <!-- 舞台拖曳覆蓋提示 -->
+            <div id="stageDropOverlay" class="absolute inset-4 rounded-[12px] border-2 border-dashed border-[#111827] bg-white/85 backdrop-blur-[2px] hidden items-center justify-center pointer-events-none z-20">
+                <span class="font-mono text-[13px] font-semibold text-[#111827]">放開滑鼠即可置入貼文圖片</span>
+            </div>
+        </div>
+
+        <!-- 右下角極簡狀態提示列 -->
+        <div id="statusBar" class="fixed bottom-3 right-3 px-3 py-1.5 bg-[#111827] text-white font-mono text-[11px] rounded-[4px] opacity-0 pointer-events-none transition-opacity duration-150 z-30">
+            <span id="statusText">已匯出檔案</span>
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // =========================================================================
+            // 1. 畫布規格與狀態管理
+            // =========================================================================
+            const PHONE_W = 1080;
+            const PHONE_H = 2340;
+            const PHONE_RADIUS = 128;
+
+            // macOS 擷圖陰影透明留白（總尺寸 1400 × 2680 px）
+            const SHADOW_PAD = { left: 160, right: 160, top: 140, bottom: 200 };
+
+            // 三種 IG 貼文比例設定（mediaY 確保與頂部導覽列及底部文案區保持平衡）
+            const FORMAT_CONFIGS = {
+                '1x1': { w: 1080, h: 1080, ratioLabel: '1:1', mediaY: 460, bgTop: '#4A3128', bgBottom: '#2B1B15' },
+                '4x5': { w: 1080, h: 1350, ratioLabel: '4:5', mediaY: 325, bgTop: '#3B2820', bgBottom: '#1F1410' },
+                '3x4': { w: 1080, h: 1440, ratioLabel: '3:4', mediaY: 280, bgTop: '#364A42', bgBottom: '#1E2B26' }
+            };
+
+            const state = {
+                theme: 'dark',            // 'dark' | 'light'
+                frameMode: 'shadow',      // 'shadow' | 'ios' | 'flat'
+                formatKey: '4x5',         // '1x1' | '4x5' | '3x4'
+                fitMode: 'cover',         // 'cover' | 'contain'
+                postImage: null,
+                avatarImage: null,
+                statusTime: '09:41',
+                bottomUser: 'slowbrew.coffee',
+                headerUser: '你',
+                timestamp: '6秒前',
+                caption: 'Quiet mornings start with 16-hour cold brew.\n#slowbrew #coldbrew',
+                showCarousel: true,
+                carouselBadge: '1/3',
+                showDynamicIsland: true,
+                showReplyBar: true
+            };
+
+            // =========================================================================
+            // 2. DOM 元素參照
+            // =========================================================================
+            const canvas = document.getElementById('previewCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const stageContainer = document.getElementById('stageContainer');
+            const stageDropOverlay = document.getElementById('stageDropOverlay');
+            const sidebarMetaBadge = document.getElementById('sidebarMetaBadge');
+            const frameSizeHint = document.getElementById('frameSizeHint');
+            const canvasDimBadge = document.getElementById('canvasDimBadge');
+            const themeFrameBadge = document.getElementById('themeFrameBadge');
+            const zoomPercentLabel = document.getElementById('zoomPercentLabel');
+
+            const themeBtns = document.querySelectorAll('.theme-btn');
+            const frameBtns = document.querySelectorAll('.frame-btn');
+            const formatBtns = document.querySelectorAll('.format-btn');
+            const fitBtns = document.querySelectorAll('.fit-btn');
+
+            const postDropZone = document.getElementById('postDropZone');
+            const postImgInput = document.getElementById('postImgInput');
+            const postThumbIcon = document.getElementById('postThumbIcon');
+            const postThumbImg = document.getElementById('postThumbImg');
+            const postImgName = document.getElementById('postImgName');
+            const clearPostImgBtn = document.getElementById('clearPostImgBtn');
+
+            const avatarImgInput = document.getElementById('avatarImgInput');
+            const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
+            const clearAvatarBtn = document.getElementById('clearAvatarBtn');
+            const avatarDefaultText = document.getElementById('avatarDefaultText');
+            const avatarThumbImg = document.getElementById('avatarThumbImg');
+
+            const statusTimeInput = document.getElementById('statusTimeInput');
+            const bottomUserInput = document.getElementById('bottomUserInput');
+            const headerUserInput = document.getElementById('headerUserInput');
+            const timestampInput = document.getElementById('timestampInput');
+            const captionInput = document.getElementById('captionInput');
+            const showCarouselToggle = document.getElementById('showCarouselToggle');
+            const carouselBadgeInput = document.getElementById('carouselBadgeInput');
+            const showDynamicIslandToggle = document.getElementById('showDynamicIslandToggle');
+            const showReplyBarToggle = document.getElementById('showReplyBarToggle');
+
+            const exportFormatSelect = document.getElementById('exportFormatSelect');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const downloadBtnText = document.getElementById('downloadBtnText');
+
+            const statusBar = document.getElementById('statusBar');
+            const statusText = document.getElementById('statusText');
+            let statusTimer = null;
+
+            // =========================================================================
+            // 3. Canvas 向量繪圖輔助函式
+            // =========================================================================
+            function drawRoundedRect(c, x, y, w, h, r) {
+                const radius = Math.min(r, w / 2, h / 2);
+                c.beginPath();
+                c.moveTo(x + radius, y);
+                c.arcTo(x + w, y, x + w, y + h, radius);
+                c.arcTo(x + w, y + h, x, y + h, radius);
+                c.arcTo(x, y + h, x, y, radius);
+                c.arcTo(x, y, x + w, y, radius);
+                c.closePath();
+            }
+
+            /**
+             * 繪製圓形大頭貼（未上傳時顯示極簡咖啡色系 Monogram）
+             */
+            function drawAvatar(c, cx, cy, r) {
+                c.save();
+                c.beginPath();
+                c.arc(cx, cy, r, 0, Math.PI * 2);
+                c.closePath();
+                c.clip();
+
+                if (state.avatarImage) {
+                    const img = state.avatarImage;
+                    const scale = Math.max((r * 2) / img.width, (r * 2) / img.height);
+                    const dw = img.width * scale;
+                    const dh = img.height * scale;
+                    c.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+                } else {
+                    // 預設質感咖啡色 Monogram 頭像
+                    c.fillStyle = '#3B2820';
+                    c.fillRect(cx - r, cy - r, r * 2, r * 2);
+                    c.fillStyle = '#F6F3EE';
+                    c.font = `700 ${Math.round(r * 0.85)}px "Inter", sans-serif`;
+                    c.textAlign = 'center';
+                    c.textBaseline = 'middle';
+                    const initials = (state.bottomUser || 'SB').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'SB';
+                    c.fillText(initials, cx, cy + 2);
+                }
+                c.restore();
+
+                // 微細外框線提升淺/深色背景辨識度
+                c.save();
+                c.beginPath();
+                c.arc(cx, cy, r, 0, Math.PI * 2);
+                c.strokeStyle = 'rgba(128, 128, 128, 0.28)';
+                c.lineWidth = 2;
+                c.stroke();
+                c.restore();
+            }
+
+            /**
+             * 繪製頂部 iOS 狀態列（時間、動態島、4 格訊號、Wi-Fi、100% 滿格電池）
+             */
+            function drawStatusBar(c, palette, isDark) {
+                c.save();
+
+                // 1. 左側時間
+                c.fillStyle = palette.primary;
+                c.font = '600 42px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
+                c.textAlign = 'left';
+                c.textBaseline = 'middle';
+                c.fillText(state.statusTime || '09:41', 88, 76);
+
+                // 2. 中央動態島（可開關）
+                if (state.showDynamicIsland) {
+                    const diW = 310;
+                    const diH = 86;
+                    const diX = (PHONE_W - diW) / 2;
+                    const diY = 33;
+                    drawRoundedRect(c, diX, diY, diW, diH, 43);
+                    c.fillStyle = '#000000';
+                    c.fill();
+                    if (isDark) {
+                        c.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                        c.lineWidth = 2;
+                        c.stroke();
+                    }
+                }
+
+                // 3. 右側 4 格行動訊號圖示
+                const sigBaseX = 780;
+                const sigBaseY = 92;
+                const barW = 9;
+                const barGap = 5;
+                const barHeights = [14, 21, 28, 35];
+                c.fillStyle = palette.primary;
+                barHeights.forEach((bh, idx) => {
+                    drawRoundedRect(c, sigBaseX + idx * (barW + barGap), sigBaseY - bh, barW, bh, 3);
+                    c.fill();
+                });
+
+                // 4. Wi-Fi 扇形圖示
+                const wifiCx = 870;
+                const wifiCy = 88;
+                c.strokeStyle = palette.primary;
+                c.lineWidth = 5.5;
+                c.lineCap = 'round';
+                [14, 24, 34].forEach((rad) => {
+                    c.beginPath();
+                    c.arc(wifiCx, wifiCy, rad, -Math.PI * 0.76, -Math.PI * 0.24);
+                    c.stroke();
+                });
+                c.beginPath();
+                c.arc(wifiCx, wifiCy - 1, 4.2, 0, Math.PI * 2);
+                c.fillStyle = palette.primary;
+                c.fill();
+
+                // 5. 100% 滿格電池圖示（嚴格規格：76×38, r=10, 右側凸點 5×14, 實心滿格 + 粗體 "100"）
+                const batX = 918;
+                const batY = 57;
+                const batW = 76;
+                const batH = 38;
+                const batFill = isDark ? '#FFFFFF' : '#000000';
+                const batTextColor = isDark ? '#000000' : '#FFFFFF';
+
+                // 電池本體 100% 實心填滿
+                drawRoundedRect(c, batX, batY, batW, batH, 10);
+                c.fillStyle = batFill;
+                c.fill();
+
+                // 電池右側正極凸點
+                drawRoundedRect(c, batX + batW + 4, batY + (batH - 14) / 2, 5, 14, 2.5);
+                c.fillStyle = batFill;
+                c.fill();
+
+                // 中央粗體 "100"
+                c.fillStyle = batTextColor;
+                c.font = 'bold 24px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillText('100', batX + batW / 2, batY + batH / 2 + 1);
+
+                c.restore();
+            }
+
+            /**
+             * 繪製頂部 IG 導覽列（返回箭頭、頭像、頂部名稱與時間、右側加號）
+             */
+            function drawTopNav(c, palette) {
+                const navCy = 205;
+                c.save();
+
+                // 左側返回箭頭 <
+                c.strokeStyle = palette.primary;
+                c.lineWidth = 6.5;
+                c.lineCap = 'round';
+                c.lineJoin = 'round';
+                c.beginPath();
+                c.moveTo(82, navCy - 24);
+                c.lineTo(56, navCy);
+                c.lineTo(82, navCy + 24);
+                c.stroke();
+
+                // 頭像
+                drawAvatar(c, 190, navCy, 44);
+
+                // 頂部顯示名稱與發文時間
+                c.textAlign = 'left';
+                c.textBaseline = 'middle';
+                c.fillStyle = palette.primary;
+                c.font = '600 36px "Inter", "Noto Sans TC", sans-serif';
+                c.fillText(state.headerUser || '你', 256, navCy - 18);
+
+                c.fillStyle = palette.secondary;
+                c.font = '400 28px "Inter", "Noto Sans TC", sans-serif';
+                c.fillText(state.timestamp || '6秒前', 256, navCy + 22);
+
+                // 右側 + 圖示
+                const plusCx = 1004;
+                c.strokeStyle = palette.primary;
+                c.lineWidth = 6;
+                c.lineCap = 'round';
+                c.beginPath();
+                c.moveTo(plusCx - 24, navCy);
+                c.lineTo(plusCx + 24, navCy);
+                c.moveTo(plusCx, navCy - 24);
+                c.lineTo(plusCx, navCy + 24);
+                c.stroke();
+
+                c.restore();
+            }
+
+            /**
+             * 繪製預設質感冷萃咖啡佔位圖（尚未上傳圖片時）
+             */
+            function drawDefaultMediaPlaceholder(c, cfg) {
+                const y = cfg.mediaY;
+                const h = cfg.h;
+
+                // 深焙咖啡色漸層背景
+                const grad = c.createLinearGradient(0, y, 0, y + h);
+                grad.addColorStop(0, cfg.bgTop);
+                grad.addColorStop(1, cfg.bgBottom);
+                c.fillStyle = grad;
+                c.fillRect(0, y, PHONE_W, h);
+
+                // 極簡中央尺寸標示與品牌文字
+                c.save();
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                const midY = y + h / 2;
+
+                c.fillStyle = 'rgba(246, 243, 238, 0.92)';
+                c.font = '600 76px "JetBrains Mono", monospace';
+                c.fillText(`${cfg.w} × ${cfg.h}`, PHONE_W / 2, midY - 22);
+
+                c.fillStyle = 'rgba(217, 199, 184, 0.72)';
+                c.font = '500 28px "Inter", "Noto Sans TC", sans-serif';
+                c.fillText(`IG POST ${cfg.ratioLabel}  ·  拖曳圖片至此替換`, PHONE_W / 2, midY + 46);
+                c.restore();
+            }
+
+            /**
+             * 繪製貼文圖片區（支援 Cover / Contain 零變形置入與輪播角標）
+             */
+            function drawPostMedia(c, cfg, palette) {
+                const y = cfg.mediaY;
+                const h = cfg.h;
+
+                c.save();
+                c.beginPath();
+                c.rect(0, y, PHONE_W, h);
+                c.clip();
+
+                if (state.postImage) {
+                    // Contain 模式底色
+                    c.fillStyle = palette.mediaBg;
+                    c.fillRect(0, y, PHONE_W, h);
+
+                    const img = state.postImage;
+                    const scale = state.fitMode === 'cover'
+                        ? Math.max(PHONE_W / img.width, h / img.height)
+                        : Math.min(PHONE_W / img.width, h / img.height);
+                    const dw = img.width * scale;
+                    const dh = img.height * scale;
+                    const dx = (PHONE_W - dw) / 2;
+                    const dy = y + (h - dh) / 2;
+                    c.drawImage(img, dx, dy, dw, dh);
+                } else {
+                    drawDefaultMediaPlaceholder(c, cfg);
+                }
+
+                // 右上角輪播頁碼角標（例如 1/3）
+                const badgeText = (state.carouselBadge || '').trim();
+                if (state.showCarousel && badgeText.length > 0) {
+                    c.font = '500 30px "Inter", sans-serif';
+                    const tw = c.measureText(badgeText).width;
+                    const bw = Math.max(88, tw + 40);
+                    const bh = 54;
+                    const bx = PHONE_W - bw - 34;
+                    const by = y + 34;
+
+                    drawRoundedRect(c, bx, by, bw, bh, bh / 2);
+                    c.fillStyle = 'rgba(18, 18, 18, 0.65)';
+                    c.fill();
+
+                    c.fillStyle = '#FFFFFF';
+                    c.textAlign = 'center';
+                    c.textBaseline = 'middle';
+                    c.fillText(badgeText, bx + bw / 2, by + bh / 2 + 1);
+                }
+
+                c.restore();
+            }
+
+            /**
+             * 繪製右側垂直互動圖示欄（支援淺色模式智慧反差：落在圖片上維持白線＋微陰影，落在白底區轉純黑線）
+             */
+            function drawRightActionColumn(c, cfg, isDark) {
+                const mediaTop = cfg.mediaY;
+                const mediaBottom = cfg.mediaY + cfg.h;
+                const cx = 1000;
+
+                // 六個互動圖示由上而下的 Y 座標
+                const icons = [
+                    { type: 'heart',   y: 1380 },
+                    { type: 'comment', y: 1510 },
+                    { type: 'repost',  y: 1640 },
+                    { type: 'share',   y: 1770 },
+                    { type: 'save',    y: 1900 },
+                    { type: 'menu',    y: 2020 }
+                ];
+
+                icons.forEach((item) => {
+                    const overImage = item.y >= mediaTop && item.y <= mediaBottom;
+                    const useWhite = isDark || overImage;
+
+                    c.save();
+                    c.strokeStyle = useWhite ? '#FFFFFF' : '#000000';
+                    c.fillStyle = useWhite ? '#FFFFFF' : '#000000';
+                    c.lineWidth = 6.2;
+                    c.lineCap = 'round';
+                    c.lineJoin = 'round';
+
+                    // 淺色模式下疊在圖片上的圖示加上柔和暗影確保可讀性
+                    if (!isDark && overImage) {
+                        c.shadowColor = 'rgba(0, 0, 0, 0.45)';
+                        c.shadowBlur = 14;
+                        c.shadowOffsetY = 2;
+                    }
+
+                    const y = item.y;
+
+                    if (item.type === 'heart') {
+                        c.beginPath();
+                        c.moveTo(cx, y + 26);
+                        c.bezierCurveTo(cx - 42, y - 2, cx - 44, y - 34, cx - 18, y - 34);
+                        c.bezierCurveTo(cx - 5, y - 34, cx, y - 20, cx, y - 20);
+                        c.bezierCurveTo(cx, y - 20, cx + 5, y - 34, cx + 18, y - 34);
+                        c.bezierCurveTo(cx + 44, y - 34, cx + 42, y - 2, cx, y + 26);
+                        c.closePath();
+                        c.stroke();
+                    } else if (item.type === 'comment') {
+                        c.beginPath();
+                        c.arc(cx, y - 2, 30, 0.25 * Math.PI, 2.08 * Math.PI);
+                        c.lineTo(cx + 28, y + 28);
+                        c.closePath();
+                        c.stroke();
+                    } else if (item.type === 'repost') {
+                        // 上方順時針箭頭
+                        c.beginPath();
+                        c.moveTo(cx - 24, y - 2);
+                        c.lineTo(cx - 24, y - 16);
+                        c.arcTo(cx - 24, y - 26, cx - 12, y - 26, 10);
+                        c.lineTo(cx + 20, y - 26);
+                        c.stroke();
+                        c.beginPath();
+                        c.moveTo(cx + 10, y - 36);
+                        c.lineTo(cx + 22, y - 26);
+                        c.lineTo(cx + 10, y - 16);
+                        c.stroke();
+
+                        // 下方逆時針箭頭
+                        c.beginPath();
+                        c.moveTo(cx + 24, y + 2);
+                        c.lineTo(cx + 24, y + 16);
+                        c.arcTo(cx + 24, y + 26, cx + 12, y + 26, 10);
+                        c.lineTo(cx - 20, y + 26);
+                        c.stroke();
+                        c.beginPath();
+                        c.moveTo(cx - 10, y + 16);
+                        c.lineTo(cx - 22, y + 26);
+                        c.lineTo(cx - 10, y + 36);
+                        c.stroke();
+                    } else if (item.type === 'share') {
+                        c.beginPath();
+                        c.moveTo(cx - 30, y - 22);
+                        c.lineTo(cx + 30, y - 22);
+                        c.lineTo(cx - 4, y + 28);
+                        c.lineTo(cx - 12, y - 2);
+                        c.closePath();
+                        c.stroke();
+                        c.beginPath();
+                        c.moveTo(cx - 12, y - 2);
+                        c.lineTo(cx + 30, y - 22);
+                        c.stroke();
+                    } else if (item.type === 'save') {
+                        c.beginPath();
+                        c.moveTo(cx - 24, y - 28);
+                        c.lineTo(cx + 24, y - 28);
+                        c.lineTo(cx + 24, y + 28);
+                        c.lineTo(cx, y + 10);
+                        c.lineTo(cx - 24, y + 28);
+                        c.closePath();
+                        c.stroke();
+                    } else if (item.type === 'menu') {
+                        c.beginPath();
+                        c.moveTo(cx - 22, y - 10);
+                        c.lineTo(cx + 22, y - 10);
+                        c.moveTo(cx - 22, y + 10);
+                        c.lineTo(cx + 8, y + 10);
+                        c.stroke();
+                    }
+
+                    c.restore();
+                });
+            }
+
+            /**
+             * 自動換行繪製多行文案（支援中英文混排與換行符號）
+             */
+            function drawWrappedCaption(c, text, x, startY, maxWidth, lineHeight, palette) {
+                const paragraphs = (text || '').split('\n');
+                let curY = startY;
+                const maxLines = 3;
+                let lineCount = 0;
+
+                c.textAlign = 'left';
+                c.textBaseline = 'top';
+                c.font = '400 35px "Inter", "Noto Sans TC", sans-serif';
+
+                for (let p = 0; p < paragraphs.length; p++) {
+                    const chars = Array.from(paragraphs[p]);
+                    let line = '';
+
+                    for (let i = 0; i < chars.length; i++) {
+                        const testLine = line + chars[i];
+                        if (c.measureText(testLine).width > maxWidth && line.length > 0) {
+                            drawStyledCaptionLine(c, line, x, curY, palette);
+                            curY += lineHeight;
+                            lineCount++;
+                            if (lineCount >= maxLines) return;
+                            line = chars[i];
+                        } else {
+                            line = testLine;
+                        }
+                    }
+
+                    if (line.length > 0 || paragraphs[p] === '') {
+                        drawStyledCaptionLine(c, line, x, curY, palette);
+                        curY += lineHeight;
+                        lineCount++;
+                        if (lineCount >= maxLines) return;
+                    }
+                }
+            }
+
+            /**
+             * 繪製單行文案，將 #hashtag 以 IG 連結藍突顯
+             */
+            function drawStyledCaptionLine(c, line, x, y, palette) {
+                const tokens = line.split(/(#[\w\u4e00-\u9fa5]+)/g);
+                let curX = x;
+                tokens.forEach((tok) => {
+                    if (!tok) return;
+                    c.fillStyle = tok.startsWith('#') ? palette.hashtag : palette.primary;
+                    c.fillText(tok, curX, y);
+                    curX += c.measureText(tok).width;
+                });
+            }
+
+            /**
+             * 繪製底部區域：輪播圓點、大頭貼＋帳號名稱、文案、選配回覆列、Home Indicator
+             */
+            function drawBottomArea(c, palette, isDark) {
+                c.save();
+
+                // 1. 置中 3 顆輪播圓點
+                if (state.showCarousel) {
+                    const dotY = 1815;
+                    const dotR = 8;
+                    const dotGap = 28;
+                    const startX = PHONE_W / 2 - dotGap;
+                    const activeColor = isDark ? '#FFFFFF' : '#0095F6';
+                    const inactiveColor = isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.22)';
+
+                    // 依頁碼文字判斷哪一顆亮起（預設第 1 顆）
+                    let activeIdx = 0;
+                    const match = (state.carouselBadge || '').match(/^(\d+)/);
+                    if (match) {
+                        const num = parseInt(match[1], 10);
+                        if (num >= 1 && num <= 3) activeIdx = num - 1;
+                    }
+
+                    for (let i = 0; i < 3; i++) {
+                        c.beginPath();
+                        c.arc(startX + i * dotGap, dotY, dotR, 0, Math.PI * 2);
+                        c.fillStyle = i === activeIdx ? activeColor : inactiveColor;
+                        c.fill();
+                    }
+                }
+
+                // 2. 左下角大頭貼與粗體帳號名稱
+                const userY = state.showReplyBar ? 1910 : 1995;
+                drawAvatar(c, 92, userY, 44);
+
+                c.fillStyle = palette.primary;
+                c.font = '700 37px "Inter", "Noto Sans TC", sans-serif';
+                c.textAlign = 'left';
+                c.textBaseline = 'middle';
+                c.fillText(state.bottomUser || 'slowbrew.coffee', 156, userY);
+
+                // 3. 貼文文案
+                drawWrappedCaption(c, state.caption, 48, userY + 62, 860, 48, palette);
+
+                // 4. 選配底部回覆列
+                if (state.showReplyBar) {
+                    const barX = 44;
+                    const barY = 2132;
+                    const barW = 992;
+                    const barH = 114;
+
+                    drawRoundedRect(c, barX, barY, barW, barH, barH / 2);
+                    c.fillStyle = palette.replyBg;
+                    c.fill();
+                    if (!isDark) {
+                        c.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+                        c.lineWidth = 2;
+                        c.stroke();
+                    }
+
+                    c.fillStyle = palette.replyText;
+                    c.font = '400 36px "Inter", "Noto Sans TC", sans-serif';
+                    c.textAlign = 'left';
+                    c.textBaseline = 'middle';
+                    c.fillText('回覆你自己......', barX + 52, barY + barH / 2 + 2);
+
+                    // 右側表情符號與 + 圖示
+                    c.font = '400 48px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+                    c.textAlign = 'center';
+                    c.fillText('❤️', barX + barW - 320, barY + barH / 2 + 4);
+                    c.fillText('😂', barX + barW - 230, barY + barH / 2 + 4);
+                    c.fillText('😮', barX + barW - 140, barY + barH / 2 + 4);
+
+                    const plusX = barX + barW - 60;
+                    const plusY = barY + barH / 2;
+                    c.strokeStyle = palette.secondary;
+                    c.lineWidth = 5.5;
+                    c.lineCap = 'round';
+                    c.beginPath();
+                    c.moveTo(plusX - 18, plusY);
+                    c.lineTo(plusX + 18, plusY);
+                    c.moveTo(plusX, plusY - 18);
+                    c.lineTo(plusX, plusY + 18);
+                    c.stroke();
+                }
+
+                // 5. 底部 iOS Home Indicator
+                const indW = 380;
+                const indH = 12;
+                drawRoundedRect(c, (PHONE_W - indW) / 2, PHONE_H - 36, indW, indH, 6);
+                c.fillStyle = isDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(0, 0, 0, 0.85)';
+                c.fill();
+
+                c.restore();
+            }
+
+            // =========================================================================
+            // 4. 主渲染流程 (macOS 陰影 1400×2680 / iOS 圓角 1080×2340 / 直角滿版 1080×2340)
+            // =========================================================================
+            function renderCanvas(forceWhiteBg = false) {
+                const cfg = FORMAT_CONFIGS[state.formatKey];
+                const isDark = state.theme === 'dark';
+                const hasShadow = state.frameMode === 'shadow';
+                const hasRounded = state.frameMode === 'shadow' || state.frameMode === 'ios';
+
+                const totalW = hasShadow ? PHONE_W + SHADOW_PAD.left + SHADOW_PAD.right : PHONE_W;
+                const totalH = hasShadow ? PHONE_H + SHADOW_PAD.top + SHADOW_PAD.bottom : PHONE_H;
+
+                if (canvas.width !== totalW || canvas.height !== totalH) {
+                    canvas.width = totalW;
+                    canvas.height = totalH;
+                }
+
+                // 僅直角滿版顯示外框細線，陰影與 iOS 圓角保持透明邊緣
+                if (hasRounded) {
+                    canvas.classList.remove('border', 'border-[#D1D5DB]');
+                } else {
+                    canvas.classList.add('border', 'border-[#D1D5DB]');
+                }
+
+                const palette = isDark
+                    ? {
+                        bg: '#000000',
+                        mediaBg: '#121212',
+                        primary: '#FFFFFF',
+                        secondary: '#A8A8A8',
+                        hashtag: '#E0F1FF',
+                        replyBg: '#1C1C1E',
+                        replyText: '#8E8E93'
+                    }
+                    : {
+                        bg: '#FFFFFF',
+                        mediaBg: '#F3F4F6',
+                        primary: '#000000',
+                        secondary: '#737373',
+                        hashtag: '#00376B',
+                        replyBg: '#EFEFEF',
+                        replyText: '#737373'
+                    };
+
+                // 清空畫布
+                ctx.clearRect(0, 0, totalW, totalH);
+
+                // JPEG 匯出時若處於含陰影或 iOS 圓角模式，自動墊純白底避免透明區變黑
+                if (forceWhiteBg && hasRounded) {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, totalW, totalH);
+                }
+
+                // 外框陰影與圓角裁切
+                if (hasShadow) {
+                    const px = SHADOW_PAD.left;
+                    const py = SHADOW_PAD.top;
+
+                    // 第一層：柔和擴散環境陰影
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+                    ctx.shadowBlur = 92;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 42;
+                    drawRoundedRect(ctx, px, py, PHONE_W, PHONE_H, PHONE_RADIUS);
+                    ctx.fillStyle = palette.bg;
+                    ctx.fill();
+                    ctx.restore();
+
+                    // 第二層：近距離接觸陰影
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+                    ctx.shadowBlur = 24;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 10;
+                    drawRoundedRect(ctx, px, py, PHONE_W, PHONE_H, PHONE_RADIUS);
+                    ctx.fillStyle = palette.bg;
+                    ctx.fill();
+                    ctx.restore();
+
+                    // 裁切手機圓角並平移原點至手機左上角
+                    ctx.save();
+                    drawRoundedRect(ctx, px, py, PHONE_W, PHONE_H, PHONE_RADIUS);
+                    ctx.clip();
+                    ctx.translate(px, py);
+                } else if (hasRounded) {
+                    // iOS 圓角：無陰影、四角透明
+                    ctx.save();
+                    drawRoundedRect(ctx, 0, 0, PHONE_W, PHONE_H, PHONE_RADIUS);
+                    ctx.clip();
+                }
+
+                // 手機畫面底色
+                ctx.fillStyle = palette.bg;
+                ctx.fillRect(0, 0, PHONE_W, PHONE_H);
+
+                // 繪製各介面區塊
+                drawStatusBar(ctx, palette, isDark);
+                drawTopNav(ctx, palette);
+                drawPostMedia(ctx, cfg, palette);
+                drawRightActionColumn(ctx, cfg, isDark);
+                drawBottomArea(ctx, palette, isDark);
+
+                // 結束圓角裁切（macOS 陰影模式加上 2px 細微邊緣高光描邊）
+                if (hasShadow) {
+                    ctx.restore();
+                    ctx.save();
+                    drawRoundedRect(ctx, SHADOW_PAD.left + 1, SHADOW_PAD.top + 1, PHONE_W - 2, PHONE_H - 2, PHONE_RADIUS - 1);
+                    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.12)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.restore();
+                } else if (hasRounded) {
+                    ctx.restore();
+                }
+
+                // 更新介面狀態文字
+                const frameLabels = {
+                    shadow: { short: 'macOS 陰影', hint: '1400×2680 透明留白' },
+                    ios: { short: 'iOS 圓角', hint: '1080×2340 透明圓角' },
+                    flat: { short: '直角滿版', hint: '1080×2340 滿版' }
+                };
+                const fInfo = frameLabels[state.frameMode];
+                sidebarMetaBadge.textContent = `${cfg.ratioLabel} · ${fInfo.short}`;
+                frameSizeHint.textContent = fInfo.hint;
+                canvasDimBadge.textContent = `${totalW} × ${totalH} px`;
+                themeFrameBadge.textContent = `${isDark ? '深色模式' : '淺色模式'} · ${fInfo.short}`;
+                updateDownloadLabel();
+                fitCanvasToStage();
+            }
+
+            // =========================================================================
+            // 5. 舞台自適應縮放與介面輔助
+            // =========================================================================
+            function fitCanvasToStage() {
+                const rect = stageContainer.getBoundingClientRect();
+                const pad = window.innerWidth < 640 ? 28 : 56;
+                const availW = Math.max(120, rect.width - pad);
+                const availH = Math.max(120, rect.height - pad);
+
+                const scale = Math.min(1, availW / canvas.width, availH / canvas.height);
+                canvas.style.width = `${Math.round(canvas.width * scale)}px`;
+                canvas.style.height = `${Math.round(canvas.height * scale)}px`;
+                zoomPercentLabel.textContent = `${Math.round(scale * 100)}%`;
+            }
+
+            function getOutputFilename() {
+                const ext = exportFormatSelect.options[exportFormatSelect.selectedIndex].dataset.ext || 'png';
+                return `ig-mockup-${state.formatKey}-${state.theme}-${state.frameMode}.${ext}`;
+            }
+
+            function updateDownloadLabel() {
+                downloadBtnText.textContent = `下載圖檔 (${getOutputFilename()})`;
+            }
+
+            function showStatus(msg) {
+                statusText.textContent = msg;
+                statusBar.classList.remove('opacity-0');
+                if (statusTimer) clearTimeout(statusTimer);
+                statusTimer = setTimeout(() => {
+                    statusBar.classList.add('opacity-0');
+                }, 2400);
+            }
+
+            function setSegmentActive(btns, dataAttr, activeVal) {
+                btns.forEach((btn) => {
+                    const isActive = btn.dataset[dataAttr] === activeVal;
+                    if (dataAttr === 'format') {
+                        btn.className = isActive
+                            ? 'format-btn py-1.5 px-1 rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors flex flex-col items-center justify-center leading-tight cursor-pointer'
+                            : 'format-btn py-1.5 px-1 rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors flex flex-col items-center justify-center leading-tight cursor-pointer';
+                    } else {
+                        const base = btn.classList.contains('fit-btn')
+                            ? 'fit-btn h-7 px-2 text-[11px]'
+                            : (btn.classList.contains('frame-btn') ? 'frame-btn h-8 px-1.5 text-[11px]' : 'theme-btn h-8 px-2 text-[12px]');
+                        btn.className = isActive
+                            ? `${base} font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer`
+                            : `${base} font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer`;
+                    }
+                });
+            }
+
+            // =========================================================================
+            // 6. 圖片載入（貼文圖與大頭貼）
+            // =========================================================================
+            function loadPostImageFile(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    showStatus('請選擇有效的圖片檔案');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.postImage = img;
+                        postThumbImg.src = ev.target.result;
+                        postThumbImg.classList.remove('hidden');
+                        postThumbIcon.classList.add('hidden');
+                        postImgName.textContent = file.name;
+                        clearPostImgBtn.classList.remove('hidden');
+                        renderCanvas();
+                        showStatus('已置入貼文圖片');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function loadAvatarImageFile(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    showStatus('請選擇有效的圖片檔案');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.avatarImage = img;
+                        avatarThumbImg.src = ev.target.result;
+                        avatarThumbImg.classList.remove('hidden');
+                        avatarDefaultText.classList.add('hidden');
+                        renderCanvas();
+                        showStatus('已更新大頭貼');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            // =========================================================================
+            // 7. 事件綁定
+            // =========================================================================
+            themeBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.theme = btn.dataset.theme;
+                    setSegmentActive(themeBtns, 'theme', state.theme);
+                    renderCanvas();
+                });
+            });
+
+            frameBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.frameMode = btn.dataset.frame;
+                    setSegmentActive(frameBtns, 'frame', state.frameMode);
+                    renderCanvas();
+                });
+            });
+
+            formatBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.formatKey = btn.dataset.format;
+                    setSegmentActive(formatBtns, 'format', state.formatKey);
+                    renderCanvas();
+                });
+            });
+
+            fitBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.fitMode = btn.dataset.fit;
+                    setSegmentActive(fitBtns, 'fit', state.fitMode);
+                    renderCanvas();
+                });
+            });
+
+            // 貼文圖點擊與拖曳上傳
+            postDropZone.addEventListener('click', () => postImgInput.click());
+            postImgInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) loadPostImageFile(e.target.files[0]);
+            });
+
+            postDropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                postDropZone.classList.add('drop-active');
+            });
+            postDropZone.addEventListener('dragleave', () => {
+                postDropZone.classList.remove('drop-active');
+            });
+            postDropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                postDropZone.classList.remove('drop-active');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    loadPostImageFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            clearPostImgBtn.addEventListener('click', () => {
+                state.postImage = null;
+                postImgInput.value = '';
+                postThumbImg.src = '';
+                postThumbImg.classList.add('hidden');
+                postThumbIcon.classList.remove('hidden');
+                postImgName.textContent = '點擊或拖曳圖片至此';
+                clearPostImgBtn.classList.add('hidden');
+                renderCanvas();
+            });
+
+            // 右側畫布舞台直接拖曳上傳
+            stageContainer.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                stageDropOverlay.classList.remove('hidden');
+                stageDropOverlay.classList.add('flex');
+            });
+            stageContainer.addEventListener('dragleave', (e) => {
+                if (!stageContainer.contains(e.relatedTarget)) {
+                    stageDropOverlay.classList.add('hidden');
+                    stageDropOverlay.classList.remove('flex');
+                }
+            });
+            stageContainer.addEventListener('drop', (e) => {
+                e.preventDefault();
+                stageDropOverlay.classList.add('hidden');
+                stageDropOverlay.classList.remove('flex');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    loadPostImageFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            // 大頭貼上傳與清除
+            uploadAvatarBtn.addEventListener('click', () => avatarImgInput.click());
+            avatarImgInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) loadAvatarImageFile(e.target.files[0]);
+            });
+            clearAvatarBtn.addEventListener('click', () => {
+                state.avatarImage = null;
+                avatarImgInput.value = '';
+                avatarThumbImg.src = '';
+                avatarThumbImg.classList.add('hidden');
+                avatarDefaultText.classList.remove('hidden');
+                renderCanvas();
+            });
+
+            // 文字與介面開關即時同步
+            statusTimeInput.addEventListener('input', (e) => { state.statusTime = e.target.value; renderCanvas(); });
+            bottomUserInput.addEventListener('input', (e) => { state.bottomUser = e.target.value; renderCanvas(); });
+            headerUserInput.addEventListener('input', (e) => { state.headerUser = e.target.value; renderCanvas(); });
+            timestampInput.addEventListener('input', (e) => { state.timestamp = e.target.value; renderCanvas(); });
+            captionInput.addEventListener('input', (e) => { state.caption = e.target.value; renderCanvas(); });
+            carouselBadgeInput.addEventListener('input', (e) => { state.carouselBadge = e.target.value; renderCanvas(); });
+
+            showCarouselToggle.addEventListener('change', (e) => { state.showCarousel = e.target.checked; renderCanvas(); });
+            showDynamicIslandToggle.addEventListener('change', (e) => { state.showDynamicIsland = e.target.checked; renderCanvas(); });
+            showReplyBarToggle.addEventListener('change', (e) => { state.showReplyBar = e.target.checked; renderCanvas(); });
+
+            exportFormatSelect.addEventListener('change', updateDownloadLabel);
+            window.addEventListener('resize', fitCanvasToStage);
+
+            // 匯出下載（JPEG + 陰影或 iOS 圓角自動補白底）
+            downloadBtn.addEventListener('click', () => {
+                try {
+                    const mimeType = exportFormatSelect.value;
+                    const filename = getOutputFilename();
+                    const needsWhiteBg = mimeType === 'image/jpeg' && (state.frameMode === 'shadow' || state.frameMode === 'ios');
+
+                    renderCanvas(needsWhiteBg);
+
+                    canvas.toBlob((blob) => {
+                        // 若匯出時暫時補了白底，立即還原透明預覽
+                        if (needsWhiteBg) renderCanvas(false);
+
+                        if (!blob) {
+                            showStatus('匯出失敗，請重試');
+                            return;
+                        }
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = filename;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        showStatus(`已下載 ${filename}`);
+                    }, mimeType, 0.95);
+                } catch (err) {
+                    console.error('匯出錯誤:', err);
+                    showStatus('匯出發生錯誤');
+                }
+            });
+
+            // 初始渲染（等待字體載入後再重繪一次確保字體精準）
+            renderCanvas();
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => renderCanvas());
+            }
+        });
+    </script>
+</body>
+</html>
