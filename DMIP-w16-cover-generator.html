@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +9,9 @@
     <!-- 預載介面基礎字體與預設封面字體 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+        rel="stylesheet">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -48,9 +51,11 @@
             background: transparent;
             cursor: pointer;
         }
+
         input[type="color"]::-webkit-color-swatch-wrapper {
             padding: 2px;
         }
+
         input[type="color"]::-webkit-color-swatch {
             border: none;
             border-radius: 2px;
@@ -64,10 +69,12 @@
             cursor: pointer;
             height: 16px;
         }
+
         input[type="range"]::-webkit-slider-runnable-track {
             height: 2px;
             background: #D1D5DB;
         }
+
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
@@ -78,6 +85,7 @@
             margin-top: -5px;
             border: 1px solid #111827;
         }
+
         input[type="range"]:focus::-webkit-slider-thumb {
             outline: 2px solid #9CA3AF;
             outline-offset: 1px;
@@ -104,7 +112,9 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col lg:flex-row bg-[#F4F5F7] text-[#111827] font-sans antialiased selection:bg-[#111827] selection:text-white">
+
+<body
+    class="h-screen w-screen overflow-hidden flex flex-col lg:flex-row bg-[#F4F5F7] text-[#111827] font-sans antialiased selection:bg-[#111827] selection:text-white">
 
     <!-- 隱藏離屏字體鏡像容器（觸發 Google Fonts / emfont / 宙黑體字元切片載入） -->
     <div id="fontMirrorBox" aria-hidden="true">
@@ -116,7 +126,8 @@
     <!-- =====================================================================
          左側：固定寬度 340px 白色屬性檢視器面板 (Inspector Panel)
     ====================================================================== -->
-    <aside class="w-full lg:w-[340px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E4E9] flex flex-col max-h-[54vh] lg:max-h-screen z-10">
+    <aside
+        class="w-full lg:w-[340px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E4E9] flex flex-col max-h-[54vh] lg:max-h-screen z-10">
 
         <!-- 頂部工具標題列 -->
         <div class="h-11 px-4 border-b border-[#E2E4E9] flex items-center justify-between shrink-0">
@@ -151,7 +162,8 @@
                 </div>
 
                 <!-- 固定輸出規格標示 -->
-                <div class="h-7 px-2.5 bg-[#F9FAFB] border border-[#E2E4E9] rounded-[4px] flex items-center justify-between font-mono text-[11px] tabular-nums">
+                <div
+                    class="h-7 px-2.5 bg-[#F9FAFB] border border-[#E2E4E9] rounded-[4px] flex items-center justify-between font-mono text-[11px] tabular-nums">
                     <span class="text-[#6B7280]">固定輸出尺寸 (16:9)</span>
                     <span class="text-[#111827] font-medium">1920 × 1080 px</span>
                 </div>
@@ -189,7 +201,8 @@
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="scrimOpacitySlider" class="text-[12px] text-[#374151]">漸層濃度</label>
-                            <span id="scrimOpacityValue" class="font-mono text-[11px] text-[#111827] tabular-nums">65%</span>
+                            <span id="scrimOpacityValue"
+                                class="font-mono text-[11px] text-[#111827] tabular-nums">65%</span>
                         </div>
                         <input type="range" id="scrimOpacitySlider" min="0" max="95" value="65" step="1" class="w-full">
                     </div>
@@ -214,7 +227,8 @@
                         <canvas id="thumbPreviewCanvas" width="80" height="80" class="w-full h-full block"></canvas>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <div id="uploadStatusLabel" class="text-[12px] text-[#111827] font-medium truncate">內建示範圖：冷萃咖啡</div>
+                        <div id="uploadStatusLabel" class="text-[12px] text-[#111827] font-medium truncate">內建示範圖：冷萃咖啡
+                        </div>
                         <div class="text-[10px] text-[#6B7280] font-mono">點擊或拖曳圖片至此（或右側畫布）</div>
                     </div>
                 </div>
@@ -275,13 +289,13 @@
                 </div>
 
                 <div>
-                    <label for="subtitleInput" class="block text-[11px] text-[#6B7280] mb-1">副標題</label>
+                    <label for="subtitleInput" class="block text-[11px] text-[#6B7280] mb-1">品牌 Slogan</label>
                     <input type="text" id="subtitleInput" value="時間萃取的日常風味提案"
                         class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] text-[#111827] focus:outline-none focus:border-[#111827]">
                 </div>
 
                 <div>
-                    <label for="authorInfoInput" class="block text-[11px] text-[#6B7280] mb-1">作者／組別（選填，清空則隱藏）</label>
+                    <label for="authorInfoInput" class="block text-[11px] text-[#6B7280] mb-1">學號／姓名（選填，清空則隱藏）</label>
                     <input type="text" id="authorInfoInput" value="口語傳播暨社群經營學系｜期末專題提案"
                         class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#111827]">
                 </div>
@@ -353,10 +367,13 @@
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">05 色彩配置</span>
                     <div class="flex items-center gap-1.5">
-                        <a href="https://coolors.co/generate" target="_blank" rel="noopener noreferrer" title="前往 Coolors 產生器尋找配色靈感"
+                        <a href="https://coolors.co/generate" target="_blank" rel="noopener noreferrer"
+                            title="前往 Coolors 產生器尋找配色靈感"
                             class="inline-flex items-center gap-1 h-6 px-2 text-[11px] font-medium text-[#4B5563] border border-[#E2E4E9] rounded-[4px] bg-[#F9FAFB] hover:border-[#111827] hover:text-[#111827] hover:bg-white transition-colors">
                             <span>Coolors 找配色</span>
-                            <svg class="w-[11px] h-[11px] shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                            <svg class="w-[11px] h-[11px] shrink-0" viewBox="0 0 12 12" fill="none"
+                                stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter"
+                                aria-hidden="true">
                                 <path d="M5 2H2v8h8V7" />
                                 <path d="M7.5 1.5H10.5V4.5" />
                                 <path d="M5.5 6.5L10.2 1.8" />
@@ -453,7 +470,8 @@
 
             <button type="button" id="downloadBtn"
                 class="w-full h-9 px-3 bg-[#111827] hover:bg-[#1F2937] active:bg-black text-white text-[12px] font-medium rounded-[4px] flex items-center justify-center transition-colors cursor-pointer">
-                <span id="downloadBtnText" class="font-mono tracking-tight truncate">下載封面圖檔 (w16-cover-1920x1080.png)</span>
+                <span id="downloadBtnText" class="font-mono tracking-tight truncate">下載封面圖檔
+                    (w16-cover-1920x1080.png)</span>
             </button>
         </div>
     </aside>
@@ -464,13 +482,16 @@
     <main class="flex-1 dot-grid-workspace flex flex-col min-w-0 min-h-0 relative">
 
         <!-- 頂部狀態列 -->
-        <div class="h-11 px-4 border-b border-[#E2E4E9] bg-white/90 backdrop-blur-[2px] flex items-center justify-between shrink-0 gap-2">
-            <div class="flex items-center gap-2.5 font-mono text-[11px] sm:text-[12px] text-[#4B5563] tabular-nums truncate">
+        <div
+            class="h-11 px-4 border-b border-[#E2E4E9] bg-white/90 backdrop-blur-[2px] flex items-center justify-between shrink-0 gap-2">
+            <div
+                class="flex items-center gap-2.5 font-mono text-[11px] sm:text-[12px] text-[#4B5563] tabular-nums truncate">
                 <span id="dimStatusBadge" class="text-[#111827] font-medium">1920 × 1080 px</span>
                 <span class="text-[#D1D5DB]">|</span>
                 <span id="layoutStatusBadge">滿版壓字</span>
                 <span class="text-[#D1D5DB] hidden sm:inline">|</span>
-                <span id="fontEngineBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-medium bg-[#111827] text-white tracking-wide">
+                <span id="fontEngineBadge"
+                    class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-medium bg-[#111827] text-white tracking-wide">
                     字體就緒
                 </span>
             </div>
@@ -484,13 +505,15 @@
             <canvas id="previewCanvas" class="border border-[#D1D5DB] bg-white block"></canvas>
 
             <!-- 舞台拖曳覆蓋提示 -->
-            <div id="stageDropOverlay" class="absolute inset-5 rounded-[4px] border-2 border-dashed border-[#111827] bg-white/85 backdrop-blur-[2px] hidden items-center justify-center pointer-events-none z-20">
+            <div id="stageDropOverlay"
+                class="absolute inset-5 rounded-[4px] border-2 border-dashed border-[#111827] bg-white/85 backdrop-blur-[2px] hidden items-center justify-center pointer-events-none z-20">
                 <span class="font-mono text-[13px] font-semibold text-[#111827]">放開滑鼠即可置入主視覺照片</span>
             </div>
         </div>
 
         <!-- 右下角極簡狀態提示（取代 alert） -->
-        <div id="statusBar" class="fixed bottom-3 right-3 px-3 py-1.5 bg-[#111827] text-white font-mono text-[11px] rounded-[4px] opacity-0 pointer-events-none transition-opacity duration-150 z-30">
+        <div id="statusBar"
+            class="fixed bottom-3 right-3 px-3 py-1.5 bg-[#111827] text-white font-mono text-[11px] rounded-[4px] opacity-0 pointer-events-none transition-opacity duration-150 z-30">
             <span id="statusText">已匯出檔案</span>
         </div>
 
@@ -552,9 +575,9 @@
             // 2. 色彩預設與應用程式狀態
             // =========================================================================
             const COLOR_PRESETS = {
-                coffee:    { bg: '#F6F3EE', text: '#3B2820', accent: '#8C6249' },
-                swiss:     { bg: '#FFFFFF', text: '#111827', accent: '#6B7280' },
-                forest:    { bg: '#F2F5F2', text: '#1F3328', accent: '#587866' },
+                coffee: { bg: '#F6F3EE', text: '#3B2820', accent: '#8C6249' },
+                swiss: { bg: '#FFFFFF', text: '#111827', accent: '#6B7280' },
+                forest: { bg: '#F2F5F2', text: '#1F3328', accent: '#587866' },
                 editorial: { bg: '#131B26', text: '#F4F6F9', accent: '#7A90AD' }
             };
 
@@ -564,6 +587,8 @@
                 topbottom: '上圖下文'
             };
 
+            const DEFAULT_DEMO_IMG_URL = 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=1600&q=85';
+
             const state = {
                 layout: 'fullbleed',           // 'split' | 'fullbleed' | 'topbottom'
                 width: 1920,
@@ -572,7 +597,8 @@
                 scrimTone: 'dark',             // 'dark' | 'light'
                 scrimOpacity: 65,              // 0 ~ 95 %
                 userImage: null,               // 使用者上傳的 Image 物件
-                demoCanvas: null,              // 同步離屏繪製的 1440×1440 冷萃咖啡示範圖
+                demoImage: null,               // 預設 Unsplash 冷萃咖啡示範 Image 物件
+                demoCanvas: null,              // 離屏繪製備援冷萃咖啡示範圖
                 posX: 50,                      // 0 ~ 100 %
                 posY: 50,                      // 0 ~ 100 %
                 zoom: 100,                     // 100 ~ 200 %
@@ -658,8 +684,7 @@
             let statusTimer = null;
 
             // =========================================================================
-            // 4. 同步繪製 1440×1440 高質感「冰冷萃咖啡玻璃杯靜物」離屏示範圖
-            //    (無外部 URL、無非同步載入，網頁開啟即 100% 同步呈現)
+            // 4. 離屏繪製 1440×1440「冰冷萃咖啡玻璃杯靜物」備援圖 & Unsplash 示範圖載入
             // =========================================================================
             function buildColdBrewDemoCanvas() {
                 const cv = document.createElement('canvas');
@@ -859,8 +884,8 @@
                     { x: cx - 140, y: liqTop + 310, r: 5 },
                     { x: cx + 128, y: liqTop + 150, r: 5.5 },
                     { x: cx + 115, y: liqTop + 260, r: 4 },
-                    { x: cx + 42,  y: liqTop + 135, r: 4.5 },
-                    { x: cx - 36,  y: liqTop + 245, r: 5 }
+                    { x: cx + 42, y: liqTop + 135, r: 4.5 },
+                    { x: cx - 36, y: liqTop + 245, r: 5 }
                 ];
                 droplets.forEach(d => {
                     g.fillStyle = 'rgba(255, 248, 240, 0.55)';
@@ -925,18 +950,48 @@
             }
 
             /**
+             * 取得目前作用中的圖片來源（優先順序：使用者上傳圖 > Unsplash 示範圖 > 離屏備援圖）
+             */
+            function getActiveImageSource() {
+                return state.userImage || state.demoImage || state.demoCanvas;
+            }
+
+            /**
              * 將目前使用中的圖片（示範圖或自訂圖）同步繪製至左側 80×80 縮圖 Canvas
              */
             function updateUploadThumbnail() {
-                const src = state.userImage || state.demoCanvas;
+                const src = getActiveImageSource();
                 if (!src) return;
                 const sw = src.naturalWidth || src.width;
                 const sh = src.naturalHeight || src.height;
+                if (!sw || !sh) return;
                 const scale = Math.max(80 / sw, 80 / sh);
                 const dw = sw * scale;
                 const dh = sh * scale;
                 thumbCtx.clearRect(0, 0, 80, 80);
                 thumbCtx.drawImage(src, (80 - dw) / 2, (80 - dh) / 2, dw, dh);
+            }
+
+            /**
+             * 載入預設 Unsplash 冷萃咖啡示範圖（設定 crossOrigin='anonymous' 確保 Canvas 匯出不報錯）
+             */
+            function loadDefaultDemoImage() {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    state.demoImage = img;
+                    updateUploadThumbnail();
+                    renderCanvas();
+                };
+                img.onerror = () => {
+                    state.demoImage = null;
+                    if (!state.demoCanvas) {
+                        state.demoCanvas = buildColdBrewDemoCanvas();
+                    }
+                    updateUploadThumbnail();
+                    renderCanvas();
+                };
+                img.src = DEFAULT_DEMO_IMG_URL;
             }
 
             // =========================================================================
@@ -1046,9 +1101,9 @@
                     const bMeta = fontRegistry.get(state.bodyFontId);
                     const lMeta = fontRegistry.get(state.latinFontId);
                     const tasks = [];
-                    if (hMeta) tasks.push(document.fonts.load(`700 56px "${hMeta.family}"`, mirrorHeading.textContent).catch(() => {}));
-                    if (bMeta) tasks.push(document.fonts.load(`400 26px "${bMeta.family}"`, mirrorBody.textContent).catch(() => {}));
-                    if (lMeta) tasks.push(document.fonts.load(`700 84px "${lMeta.family}"`, mirrorLatin.textContent).catch(() => {}));
+                    if (hMeta) tasks.push(document.fonts.load(`700 56px "${hMeta.family}"`, mirrorHeading.textContent).catch(() => { }));
+                    if (bMeta) tasks.push(document.fonts.load(`400 26px "${bMeta.family}"`, mirrorBody.textContent).catch(() => { }));
+                    if (lMeta) tasks.push(document.fonts.load(`700 84px "${lMeta.family}"`, mirrorLatin.textContent).catch(() => { }));
 
                     await Promise.race([
                         Promise.all(tasks).then(() => document.fonts.ready),
@@ -1097,7 +1152,7 @@
 
             /**
              * 等比 Cover 繪製（支援水平對齊 0-100%、垂直對齊 0-100%、縮放 100-200%）
-             * 同時支援 HTMLCanvasElement (demoCanvas) 與 HTMLImageElement (userImage)
+             * 同時支援 HTMLImageElement (userImage / demoImage) 與 HTMLCanvasElement (demoCanvas)
              */
             function drawImageCoverAdjusted(c, source, rx, ry, rw, rh) {
                 if (!source) return;
@@ -1134,7 +1189,7 @@
                     canvas.height = H;
                 }
 
-                const imgSource = state.userImage || state.demoCanvas;
+                const imgSource = getActiveImageSource();
                 const headingFont = getFontStack(state.headingFontId, false);
                 const bodyFont = getFontStack(state.bodyFontId, false);
                 const latinFont = getFontStack(state.latinFontId, true);
@@ -1462,20 +1517,6 @@
             // =========================================================================
             // 9. 事件綁定
             // =========================================================================
-            // 01 版型與畫布
-            layoutBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    state.layout = btn.dataset.layout;
-                    setButtonGroupActive(
-                        layoutBtns, 'layout', state.layout,
-                        'layout-btn h-8 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white transition-colors cursor-pointer',
-                        'layout-btn h-8 px-1.5 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] transition-colors cursor-pointer'
-                    );
-                    fullbleedOptionsWrap.classList.toggle('hidden', state.layout !== 'fullbleed');
-                    renderCanvas();
-                });
-            });
-
             // 01 版型與畫布（輸出解析度固定鎖定為 1920 × 1080）
             layoutBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -1556,6 +1597,9 @@
                 coverImgInput.value = '';
                 uploadStatusLabel.textContent = '內建示範圖：冷萃咖啡';
                 restoreDemoImgBtn.classList.add('hidden');
+                if (!state.demoImage) {
+                    loadDefaultDemoImage();
+                }
                 updateUploadThumbnail();
                 renderCanvas();
                 showStatus('已恢復內建冷萃咖啡示範圖');
@@ -1735,13 +1779,15 @@
             });
 
             // =========================================================================
-            // 10. 同步初始化（立即建立 1440×1440 冷萃咖啡示範圖並繪製主畫布與縮圖）
+            // 10. 同步與非同步初始化（建立備援畫布、載入 Unsplash 示範圖並繪製主畫布與縮圖）
             // =========================================================================
             state.demoCanvas = buildColdBrewDemoCanvas();
             updateUploadThumbnail();
             renderCanvas();
+            loadDefaultDemoImage();
             loadActiveFontsAndRender();
         });
     </script>
 </body>
+
 </html>
