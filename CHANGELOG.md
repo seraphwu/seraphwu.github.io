@@ -1,0 +1,14 @@
+# 變更紀錄（Changelog）
+
+本文件記錄專案的主要異動事項。
+
+## 2026-12-14
+
+### 移除
+- 移出以下 DMIP 相關 HTML 工具檔案：
+  - `DMIP-ig-generator.html`
+  - `DMIP-ig-mockup-generator.html`
+  - `DMIP-w16-cover-generator.html`
+
+### 維護
+- 透過 `git rebase origin/master` 整合遠端分支歷史（保留 `f4791f7` 與 `dbf2052` 提交紀錄）並解決更名／修改與刪除衝突。
