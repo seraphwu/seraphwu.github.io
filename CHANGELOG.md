@@ -4,6 +4,9 @@
 
 ## 2026-12-14
 
+### 調整
+- 更新 `dialog.md`：加上 Mermaid 程式碼區塊、調整為台灣慣用語，並修正節點顏色語法錯誤。
+
 ### 移除
 - 移出以下 DMIP 相關 HTML 工具檔案：
   - `DMIP-ig-generator.html`
