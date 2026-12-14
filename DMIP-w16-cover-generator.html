@@ -41,26 +41,6 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* 原生色票輸入框樣式重設 */
-        input[type="color"] {
-            -webkit-appearance: none;
-            appearance: none;
-            border: 1px solid #D1D5DB;
-            border-radius: 4px;
-            padding: 0;
-            background: transparent;
-            cursor: pointer;
-        }
-
-        input[type="color"]::-webkit-color-swatch-wrapper {
-            padding: 2px;
-        }
-
-        input[type="color"]::-webkit-color-swatch {
-            border: none;
-            border-radius: 2px;
-        }
-
         /* 克制扁平化黑色滑桿 */
         input[type="range"] {
             -webkit-appearance: none;
@@ -296,7 +276,7 @@
 
                 <div>
                     <label for="authorInfoInput" class="block text-[11px] text-[#6B7280] mb-1">學號／姓名（選填，清空則隱藏）</label>
-                    <input type="text" id="authorInfoInput" value="口語傳播暨社群經營學系｜期末專題提案"
+                    <input type="text" id="authorInfoInput" value="A114071234 吳林展"
                         class="w-full h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] text-[12px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#111827]">
                 </div>
             </div>
@@ -358,93 +338,6 @@
                             class="h-8 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-white text-[11px] font-medium rounded-[4px] shrink-0 transition-colors cursor-pointer">
                             載入
                         </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 05 色彩配置 -->
-            <div class="p-4 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-medium text-[#6B7280] tracking-wider uppercase">05 色彩配置</span>
-                    <div class="flex items-center gap-1.5">
-                        <a href="https://coolors.co/generate" target="_blank" rel="noopener noreferrer"
-                            title="前往 Coolors 產生器尋找配色靈感"
-                            class="inline-flex items-center gap-1 h-6 px-2 text-[11px] font-medium text-[#4B5563] border border-[#E2E4E9] rounded-[4px] bg-[#F9FAFB] hover:border-[#111827] hover:text-[#111827] hover:bg-white transition-colors">
-                            <span>Coolors 找配色</span>
-                            <svg class="w-[11px] h-[11px] shrink-0" viewBox="0 0 12 12" fill="none"
-                                stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter"
-                                aria-hidden="true">
-                                <path d="M5 2H2v8h8V7" />
-                                <path d="M7.5 1.5H10.5V4.5" />
-                                <path d="M5.5 6.5L10.2 1.8" />
-                            </svg>
-                        </a>
-                        <button type="button" id="randomColorBtn"
-                            class="h-6 px-2 text-[11px] font-medium text-[#374151] border border-[#D1D5DB] rounded-[4px] bg-white hover:border-[#111827] hover:text-[#111827] active:bg-[#F3F4F6] transition-colors cursor-pointer">
-                            隨機配色
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 4 組風格色票一鍵套用 -->
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" data-cpreset="coffee"
-                        class="cpreset-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white flex items-center justify-between transition-colors cursor-pointer">
-                        <span>慢萃暖棕</span>
-                        <span class="flex items-center gap-0.5">
-                            <span class="w-2.5 h-2.5 bg-[#F6F3EE] border border-white/40"></span>
-                            <span class="w-2.5 h-2.5 bg-[#3B2820] border border-white/40"></span>
-                            <span class="w-2.5 h-2.5 bg-[#8C6249] border border-white/40"></span>
-                        </span>
-                    </button>
-                    <button type="button" data-cpreset="swiss"
-                        class="cpreset-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] flex items-center justify-between transition-colors cursor-pointer">
-                        <span>瑞士黑白</span>
-                        <span class="flex items-center gap-0.5">
-                            <span class="w-2.5 h-2.5 bg-[#FFFFFF] border border-[#D1D5DB]"></span>
-                            <span class="w-2.5 h-2.5 bg-[#111827]"></span>
-                            <span class="w-2.5 h-2.5 bg-[#6B7280]"></span>
-                        </span>
-                    </button>
-                    <button type="button" data-cpreset="forest"
-                        class="cpreset-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] flex items-center justify-between transition-colors cursor-pointer">
-                        <span>靜謐森綠</span>
-                        <span class="flex items-center gap-0.5">
-                            <span class="w-2.5 h-2.5 bg-[#F2F5F2] border border-[#D1D5DB]"></span>
-                            <span class="w-2.5 h-2.5 bg-[#1F3328]"></span>
-                            <span class="w-2.5 h-2.5 bg-[#587866]"></span>
-                        </span>
-                    </button>
-                    <button type="button" data-cpreset="editorial"
-                        class="cpreset-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] flex items-center justify-between transition-colors cursor-pointer">
-                        <span>編輯深藍</span>
-                        <span class="flex items-center gap-0.5">
-                            <span class="w-2.5 h-2.5 bg-[#131B26]"></span>
-                            <span class="w-2.5 h-2.5 bg-[#F4F6F9] border border-[#D1D5DB]"></span>
-                            <span class="w-2.5 h-2.5 bg-[#7A90AD]"></span>
-                        </span>
-                    </button>
-                </div>
-
-                <!-- 3 組獨立色票輸入 -->
-                <div class="space-y-2">
-                    <div class="flex items-center gap-2">
-                        <label for="bgColorHex" class="text-[11px] text-[#4B5563] w-16 shrink-0">背景色</label>
-                        <input type="color" id="bgColorPicker" value="#F6F3EE" class="w-8 h-8 shrink-0">
-                        <input type="text" id="bgColorHex" value="#F6F3EE" maxlength="7"
-                            class="flex-1 h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] uppercase text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <label for="textColorHex" class="text-[11px] text-[#4B5563] w-16 shrink-0">主文字色</label>
-                        <input type="color" id="textColorPicker" value="#3B2820" class="w-8 h-8 shrink-0">
-                        <input type="text" id="textColorHex" value="#3B2820" maxlength="7"
-                            class="flex-1 h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] uppercase text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <label for="accentColorHex" class="text-[11px] text-[#4B5563] w-16 shrink-0">強調線條</label>
-                        <input type="color" id="accentColorPicker" value="#8C6249" class="w-8 h-8 shrink-0">
-                        <input type="text" id="accentColorHex" value="#8C6249" maxlength="7"
-                            class="flex-1 h-8 px-2.5 bg-white border border-[#D1D5DB] rounded-[4px] font-mono text-[12px] uppercase text-[#111827] tabular-nums focus:outline-none focus:border-[#111827]">
                     </div>
                 </div>
             </div>
@@ -572,15 +465,8 @@
             ]);
 
             // =========================================================================
-            // 2. 色彩預設與應用程式狀態
+            // 2. 應用程式狀態（已移除色彩配置面板，保留預設極簡色彩供雙欄版型使用）
             // =========================================================================
-            const COLOR_PRESETS = {
-                coffee: { bg: '#F6F3EE', text: '#3B2820', accent: '#8C6249' },
-                swiss: { bg: '#FFFFFF', text: '#111827', accent: '#6B7280' },
-                forest: { bg: '#F2F5F2', text: '#1F3328', accent: '#587866' },
-                editorial: { bg: '#131B26', text: '#F4F6F9', accent: '#7A90AD' }
-            };
-
             const LAYOUT_LABELS = {
                 split: '左文右圖',
                 fullbleed: '滿版壓字',
@@ -597,7 +483,7 @@
                 scrimTone: 'dark',             // 'dark' | 'light'
                 scrimOpacity: 65,              // 0 ~ 95 %
                 userImage: null,               // 使用者上傳的 Image 物件
-                demoImage: null,               // 預設 Unsplash 冷萃咖啡示範 Image 物件
+                defaultDemoImage: null,        // 預設 Unsplash 冷萃咖啡示範 Image 物件
                 demoCanvas: null,              // 離屏繪製備援冷萃咖啡示範圖
                 posX: 50,                      // 0 ~ 100 %
                 posY: 50,                      // 0 ~ 100 %
@@ -605,7 +491,7 @@
                 enTitle: 'SLOW BREW',
                 zhTitle: '慢萃咖啡',
                 subtitle: '時間萃取的日常風味提案',
-                authorInfo: '口語傳播暨社群經營學系｜期末專題提案',
+                authorInfo: 'A114071234 吳林展',
                 bgColor: '#F6F3EE',
                 textColor: '#3B2820',
                 accentColor: '#8C6249',
@@ -616,7 +502,7 @@
             };
 
             // =========================================================================
-            // 3. DOM 元素參照
+            // 3. DOM 元素參照（所有參照皆與 HTML 嚴格對應）
             // =========================================================================
             const canvas = document.getElementById('previewCanvas');
             const ctx = canvas.getContext('2d');
@@ -666,15 +552,6 @@
             const customFontTargetSelect = document.getElementById('customFontTargetSelect');
             const loadCustomFontBtn = document.getElementById('loadCustomFontBtn');
 
-            const colorPresetBtns = document.querySelectorAll('.cpreset-btn');
-            const randomColorBtn = document.getElementById('randomColorBtn');
-            const bgColorPicker = document.getElementById('bgColorPicker');
-            const bgColorHex = document.getElementById('bgColorHex');
-            const textColorPicker = document.getElementById('textColorPicker');
-            const textColorHex = document.getElementById('textColorHex');
-            const accentColorPicker = document.getElementById('accentColorPicker');
-            const accentColorHex = document.getElementById('accentColorHex');
-
             const exportFormatSelect = document.getElementById('exportFormatSelect');
             const downloadBtn = document.getElementById('downloadBtn');
             const downloadBtnText = document.getElementById('downloadBtnText');
@@ -694,7 +571,6 @@
                 const w = cv.width;
                 const h = cv.height;
 
-                // 1. 溫暖深褐與焦糖色背景漸層
                 const bgGrad = g.createLinearGradient(0, 0, w, h);
                 bgGrad.addColorStop(0, '#1B110C');
                 bgGrad.addColorStop(0.45, '#332016');
@@ -702,7 +578,6 @@
                 g.fillStyle = bgGrad;
                 g.fillRect(0, 0, w, h);
 
-                // 2. 柔和焦糖暖光散景光斑 (Bokeh)
                 const bokehSpots = [
                     { x: w * 0.22, y: h * 0.20, r: 220, color: 'rgba(218, 158, 102, 0.20)' },
                     { x: w * 0.78, y: h * 0.26, r: 280, color: 'rgba(235, 184, 130, 0.24)' },
@@ -721,7 +596,6 @@
                     g.fill();
                 });
 
-                // 3. 深色原木桌面與木紋高光
                 const tableY = h * 0.72;
                 const tableGrad = g.createLinearGradient(0, tableY, 0, h);
                 tableGrad.addColorStop(0, '#342117');
@@ -730,7 +604,6 @@
                 g.fillStyle = tableGrad;
                 g.fillRect(0, tableY, w, h - tableY);
 
-                // 桌面水平反光與細微木紋
                 const tableGlow = g.createRadialGradient(w * 0.5, tableY + 40, 20, w * 0.5, tableY + 60, w * 0.48);
                 tableGlow.addColorStop(0, 'rgba(217, 172, 128, 0.22)');
                 tableGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -740,7 +613,6 @@
                 g.fillStyle = 'rgba(235, 202, 168, 0.22)';
                 g.fillRect(0, tableY, w, 2);
 
-                // 4. 上方傾倒冷萃咖啡液柱
                 const cx = w * 0.5;
                 const glassTop = h * 0.28;
                 const glassBot = h * 0.80;
@@ -760,7 +632,6 @@
                 g.quadraticCurveTo(cx - 12, glassTop * 0.6, cx - 2, 0);
                 g.closePath();
                 g.fill();
-                // 液柱高光細線
                 g.strokeStyle = 'rgba(255, 232, 202, 0.65)';
                 g.lineWidth = 3;
                 g.beginPath();
@@ -769,7 +640,6 @@
                 g.stroke();
                 g.restore();
 
-                // 5. 玻璃杯桌面陰影
                 const shadowGrad = g.createRadialGradient(cx, glassBot + 12, 20, cx, glassBot + 14, 295);
                 shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
                 shadowGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.42)');
@@ -779,7 +649,6 @@
                 g.ellipse(cx, glassBot + 14, 290, 44, 0, 0, Math.PI * 2);
                 g.fill();
 
-                // 6. 玻璃杯主體裁切路徑
                 const traceGlass = () => {
                     g.beginPath();
                     g.moveTo(cx - topHalf, glassTop);
@@ -789,14 +658,12 @@
                     g.closePath();
                 };
 
-                // 玻璃杯半透明微光底
                 g.save();
                 traceGlass();
                 g.fillStyle = 'rgba(255, 245, 235, 0.06)';
                 g.fill();
                 g.clip();
 
-                // 7. 深琥珀色冷萃咖啡液體漸層
                 const liqTop = glassTop + 96;
                 const liqGrad = g.createLinearGradient(cx, liqTop, cx, glassBot + 20);
                 liqGrad.addColorStop(0, '#B86E38');
@@ -806,7 +673,6 @@
                 g.fillStyle = liqGrad;
                 g.fillRect(cx - topHalf - 10, liqTop, (topHalf + 10) * 2, glassBot - liqTop + 40);
 
-                // 中央透光琥珀核心（冷萃逆光感）
                 const coreGlow = g.createRadialGradient(cx, liqTop + 170, 15, cx, liqTop + 190, 210);
                 coreGlow.addColorStop(0, 'rgba(218, 134, 66, 0.48)');
                 coreGlow.addColorStop(0.6, 'rgba(136, 68, 28, 0.18)');
@@ -814,7 +680,6 @@
                 g.fillStyle = coreGlow;
                 g.fillRect(cx - topHalf, liqTop, topHalf * 2, glassBot - liqTop);
 
-                // 8. 數顆半透明立體冰塊與白色反光邊緣
                 const iceCubes = [
                     { x: cx - 78, y: liqTop + 62, s: 122, rot: -0.22 },
                     { x: cx + 72, y: liqTop + 86, s: 118, rot: 0.28 },
@@ -833,17 +698,14 @@
                     iceGrad.addColorStop(1, 'rgba(255, 255, 255, 0.06)');
                     g.fillStyle = iceGrad;
                     g.fillRect(-half, -half, cb.s, cb.s);
-                    // 白色反光邊緣
                     g.strokeStyle = 'rgba(255, 248, 240, 0.55)';
                     g.lineWidth = 3;
                     g.strokeRect(-half, -half, cb.s, cb.s);
-                    // 內部折射亮角
                     g.fillStyle = 'rgba(255, 255, 255, 0.28)';
                     g.fillRect(-half + 10, -half + 10, cb.s * 0.32, 10);
                     g.restore();
                 });
 
-                // 9. 液面波紋與泡沫環
                 g.save();
                 g.fillStyle = 'rgba(228, 170, 114, 0.45)';
                 g.beginPath();
@@ -856,7 +718,6 @@
                 g.stroke();
                 g.restore();
 
-                // 10. 玻璃杯厚實杯底折射與左右高光柱
                 const baseGlassGrad = g.createLinearGradient(0, glassBot - 48, 0, glassBot + 24);
                 baseGlassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
                 baseGlassGrad.addColorStop(0.55, 'rgba(255, 245, 232, 0.24)');
@@ -877,15 +738,14 @@
                 g.fillStyle = rightSpec;
                 g.fillRect(cx + topHalf - 46, glassTop, 46, glassBot - glassTop);
 
-                // 杯壁凝結水珠細節
                 const droplets = [
                     { x: cx - 132, y: liqTop + 120, r: 6 },
                     { x: cx - 110, y: liqTop + 210, r: 4.5 },
                     { x: cx - 140, y: liqTop + 310, r: 5 },
                     { x: cx + 128, y: liqTop + 150, r: 5.5 },
                     { x: cx + 115, y: liqTop + 260, r: 4 },
-                    { x: cx + 42, y: liqTop + 135, r: 4.5 },
-                    { x: cx - 36, y: liqTop + 245, r: 5 }
+                    { x: cx + 42,  y: liqTop + 135, r: 4.5 },
+                    { x: cx - 36,  y: liqTop + 245, r: 5 }
                 ];
                 droplets.forEach(d => {
                     g.fillStyle = 'rgba(255, 248, 240, 0.55)';
@@ -894,9 +754,8 @@
                     g.fill();
                 });
 
-                g.restore(); // 結束玻璃杯裁切
+                g.restore();
 
-                // 11. 玻璃杯清晰外框與杯口橢圓高光
                 g.save();
                 traceGlass();
                 g.strokeStyle = 'rgba(255, 245, 232, 0.45)';
@@ -910,7 +769,6 @@
                 g.stroke();
                 g.restore();
 
-                // 12. 桌面散落咖啡豆細節
                 const beans = [
                     { x: cx - 310, y: glassBot + 24, rx: 28, ry: 18, rot: 0.42 },
                     { x: cx - 252, y: glassBot + 52, rx: 24, ry: 16, rot: -0.58 },
@@ -922,12 +780,10 @@
                     g.save();
                     g.translate(b.x, b.y);
                     g.rotate(b.rot);
-                    // 豆子底影
                     g.fillStyle = 'rgba(0, 0, 0, 0.55)';
                     g.beginPath();
                     g.ellipse(3, 6, b.rx, b.ry, 0, 0, Math.PI * 2);
                     g.fill();
-                    // 豆子本體
                     const bGrad = g.createLinearGradient(-b.rx, -b.ry, b.rx, b.ry);
                     bGrad.addColorStop(0, '#6B4229');
                     bGrad.addColorStop(0.55, '#3E2214');
@@ -936,7 +792,6 @@
                     g.beginPath();
                     g.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
                     g.fill();
-                    // 中央豆縫
                     g.strokeStyle = 'rgba(18, 8, 4, 0.85)';
                     g.lineWidth = 3;
                     g.beginPath();
@@ -953,7 +808,7 @@
              * 取得目前作用中的圖片來源（優先順序：使用者上傳圖 > Unsplash 示範圖 > 離屏備援圖）
              */
             function getActiveImageSource() {
-                return state.userImage || state.demoImage || state.demoCanvas;
+                return state.userImage || state.defaultDemoImage || state.demoCanvas;
             }
 
             /**
@@ -979,12 +834,12 @@
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
                 img.onload = () => {
-                    state.demoImage = img;
+                    state.defaultDemoImage = img;
                     updateUploadThumbnail();
                     renderCanvas();
                 };
                 img.onerror = () => {
-                    state.demoImage = null;
+                    state.defaultDemoImage = null;
                     if (!state.demoCanvas) {
                         state.demoCanvas = buildColdBrewDemoCanvas();
                     }
@@ -1118,27 +973,8 @@
             }
 
             // =========================================================================
-            // 6. 色彩、文字與等比 Cover 裁切繪圖輔助
+            // 6. 文字與等比 Cover 裁切繪圖輔助
             // =========================================================================
-            function normalizeHex(hex) {
-                let c = (hex || '').trim();
-                if (!c.startsWith('#')) c = '#' + c;
-                if (/^#[0-9A-Fa-f]{6}$/.test(c)) return c.toUpperCase();
-                if (/^#[0-9A-Fa-f]{3}$/.test(c)) return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}`.toUpperCase();
-                return null;
-            }
-
-            function hslToHex(h, s, l) {
-                l /= 100;
-                const a = (s * Math.min(l, 1 - l)) / 100;
-                const f = n => {
-                    const k = (n + h / 30) % 12;
-                    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-                    return Math.round(255 * color).toString(16).padStart(2, '0');
-                };
-                return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
-            }
-
             function fitFontSize(c, text, baseSize, maxWidth, fontWeight, fontStack) {
                 let size = baseSize;
                 c.font = `${fontWeight} ${size}px ${fontStack}`;
@@ -1152,7 +988,7 @@
 
             /**
              * 等比 Cover 繪製（支援水平對齊 0-100%、垂直對齊 0-100%、縮放 100-200%）
-             * 同時支援 HTMLImageElement (userImage / demoImage) 與 HTMLCanvasElement (demoCanvas)
+             * 同時支援 HTMLImageElement (userImage / defaultDemoImage) 與 HTMLCanvasElement (demoCanvas)
              */
             function drawImageCoverAdjusted(c, source, rx, ry, rw, rh) {
                 if (!source) return;
@@ -1266,7 +1102,7 @@
                         ctx.fillText(subText, padX, curY);
                     }
 
-                    // 左下選填作者／組別一行文字（清空則完全不繪製）
+                    // 左下選填學號／姓名一行文字（清空則完全不繪製）
                     if (authorText) {
                         ctx.fillStyle = state.textColor;
                         ctx.globalAlpha = 0.72;
@@ -1414,7 +1250,7 @@
                         ctx.fillText(single, padX, centerY);
                     }
 
-                    // 右欄：副標題與選填作者／組別
+                    // 右欄：副標題與選填學號／姓名
                     const rightEdge = W - padX;
                     ctx.textAlign = 'right';
                     if (subText && authorText) {
@@ -1484,15 +1320,6 @@
                 });
             }
 
-            function syncColorInputsUI() {
-                bgColorPicker.value = state.bgColor;
-                bgColorHex.value = state.bgColor;
-                textColorPicker.value = state.textColor;
-                textColorHex.value = state.textColor;
-                accentColorPicker.value = state.accentColor;
-                accentColorHex.value = state.accentColor;
-            }
-
             function loadCoverImageFile(file) {
                 if (!file || !file.type.startsWith('image/')) {
                     showStatus('請選擇有效的圖片檔案 (JPG / PNG / WebP)');
@@ -1515,9 +1342,8 @@
             }
 
             // =========================================================================
-            // 9. 事件綁定
+            // 9. 事件綁定（僅綁定現存 UI 控制項，零多餘色彩監聽器）
             // =========================================================================
-            // 01 版型與畫布（輸出解析度固定鎖定為 1920 × 1080）
             layoutBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     state.layout = btn.dataset.layout;
@@ -1597,7 +1423,7 @@
                 coverImgInput.value = '';
                 uploadStatusLabel.textContent = '內建示範圖：冷萃咖啡';
                 restoreDemoImgBtn.classList.add('hidden');
-                if (!state.demoImage) {
+                if (!state.defaultDemoImage) {
                     loadDefaultDemoImage();
                 }
                 updateUploadThumbnail();
@@ -1702,52 +1528,6 @@
                 showStatus(`已套用字體：${rawName}`);
             });
 
-            // 05 色彩配置
-            colorPresetBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const key = btn.dataset.cpreset;
-                    const p = COLOR_PRESETS[key];
-                    if (!p) return;
-                    state.bgColor = p.bg;
-                    state.textColor = p.text;
-                    state.accentColor = p.accent;
-                    syncColorInputsUI();
-                    setButtonGroupActive(
-                        colorPresetBtns, 'cpreset', key,
-                        'cpreset-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#111827] bg-[#111827] text-white flex items-center justify-between transition-colors cursor-pointer',
-                        'cpreset-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] flex items-center justify-between transition-colors cursor-pointer'
-                    );
-                    renderCanvas();
-                });
-            });
-
-            randomColorBtn.addEventListener('click', () => {
-                const h = Math.floor(Math.random() * 360);
-                state.bgColor = hslToHex(h, 12 + Math.floor(Math.random() * 10), 95 + Math.floor(Math.random() * 3));
-                state.textColor = hslToHex(h, 22 + Math.floor(Math.random() * 18), 14 + Math.floor(Math.random() * 8));
-                state.accentColor = hslToHex((h + 12) % 360, 22 + Math.floor(Math.random() * 20), 42 + Math.floor(Math.random() * 10));
-                syncColorInputsUI();
-                setButtonGroupActive(colorPresetBtns, 'cpreset', '', '', 'cpreset-btn h-8 px-2 text-[11px] font-medium rounded-[4px] border border-[#E2E4E9] bg-[#F9FAFB] text-[#374151] hover:border-[#111827] flex items-center justify-between transition-colors cursor-pointer');
-                renderCanvas();
-                showStatus('已產生隨機極簡配色');
-            });
-
-            const bindColorPair = (picker, hexEl, key) => {
-                picker.addEventListener('input', (e) => {
-                    state[key] = e.target.value.toUpperCase();
-                    hexEl.value = state[key];
-                    renderCanvas();
-                });
-                hexEl.addEventListener('input', (e) => {
-                    const v = normalizeHex(e.target.value);
-                    if (v) { state[key] = v; picker.value = v; renderCanvas(); }
-                });
-                hexEl.addEventListener('blur', () => { hexEl.value = state[key]; });
-            };
-            bindColorPair(bgColorPicker, bgColorHex, 'bgColor');
-            bindColorPair(textColorPicker, textColorHex, 'textColor');
-            bindColorPair(accentColorPicker, accentColorHex, 'accentColor');
-
             // 匯出與視窗縮放
             exportFormatSelect.addEventListener('change', updateDownloadLabel);
             window.addEventListener('resize', fitCanvasToStage);
@@ -1779,7 +1559,7 @@
             });
 
             // =========================================================================
-            // 10. 同步與非同步初始化（建立備援畫布、載入 Unsplash 示範圖並繪製主畫布與縮圖）
+            // 10. 同步與非同步初始化（立即建立備援畫布並渲染封面，同步載入 Unsplash 示範圖）
             // =========================================================================
             state.demoCanvas = buildColdBrewDemoCanvas();
             updateUploadThumbnail();
