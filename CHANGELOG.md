@@ -2,6 +2,19 @@
 
 本文件記錄專案的主要異動事項。
 
+## 2026-12-30
+
+### 調整
+- 網站改用 Quartz 5.6.0，由 GitHub Actions 建置部署；內容來自 Obsidian Vault 的 `50_Publish/`。
+- 舊 Hugo 站的頁面移到 `legacy/`，部署時沿用原網址。
+
+### 新增
+- `scripts/publish.mjs`：一鍵同步、提交與推送；加 `--preview` 可在本機預覽。
+- `scripts/sync.mjs`：只同步 `publish: true` 且 `draft: false` 的筆記，並擋下疑似機密的檔案；文章引用的 `90_Meta/attachments/` 圖片會自動帶入。
+
+### 移除
+- Hugo 產生的首頁、404、RSS、sitemap、標籤與分類頁，改由 Quartz 產生。
+
 ## 2026-12-14
 
 ### 調整

@@ -1,0 +1,13 @@
+{
+  "name": "seraphwu.github.io",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "node scripts/publish.mjs --preview",
+    "publish-site": "node scripts/publish.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}

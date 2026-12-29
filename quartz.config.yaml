@@ -1,0 +1,20 @@
+extends: default
+configuration:
+  pageTitle: SeraphWu
+  locale: zh-TW
+  baseUrl: seraphwu.github.io
+  analytics: null
+  theme:
+    typography:
+      header: Chiron Hei HK
+      body: Chiron Hei HK
+plugins:
+  - source: "@quartz-community/og-image"
+    enabled: false
+  - source: "@quartz-community/encrypted-pages"
+    enabled: false
+  - source: "@quartz-community/footer"
+    options:
+      links:
+        GitHub: https://github.com/seraphwu
+        Discord Community: null

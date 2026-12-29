@@ -1,0 +1,115 @@
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import test from "node:test"
+import { sync } from "./sync.mjs"
+
+const live = (body = "", fm = "") => `---\npublish: true\ndraft: false\n${fm}---\n${body}`
+function setup(files) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "publish-"))
+  const source = path.join(root, "50_Publish")
+  for (const [name, data] of Object.entries({ "index.md": live("", "title: 首頁\n"), ...files })) {
+    fs.mkdirSync(path.dirname(path.join(source, name)), { recursive: true })
+    fs.writeFileSync(path.join(source, name), data)
+  }
+  const out = path.join(root, "content")
+  const read = (f) => fs.readFileSync(path.join(out, f), "utf8")
+  return { source, out, read, run: () => sync({ source, out }) }
+}
+
+test("只有 publish: true 且 draft: false 才發布", () => {
+  const fm = (s) => `---\n${s}\n---\n`
+  const { run } = setup({
+    "ok.md": live(),
+    "no-draft-field.md": fm("publish: true"),
+    "draft.md": fm("publish: true\ndraft: true"),
+    "private.md": fm("publish: false\ndraft: false"),
+    "strings.md": fm('publish: "true"\ndraft: "false"'),
+    "none.md": "內文\npublish: true\ndraft: false",
+  })
+  assert.deepEqual(run().notes.sort(), ["index.md", "ok.md"])
+})
+
+test("誤放進來的機密筆記會擋下", () => {
+  const files = {
+    "000-roster-114.md": live(),
+    "某課學生名單.md": live(),
+    "spec-x-credentials.md": live(),
+    "t1.md": live("", "tags: [a, Security]\n"),
+    "t2.md": live("", "tags: secret/api\n"),
+    "t3.md": live("", "type: person\n"),
+    "key.md": live("ghp_" + "a".repeat(36)),
+    "comment.md": live("%% 開頭\n```\ncode\n```\n結尾 %%"),
+    "badyaml.md": live("", "title: [壞掉\n"),
+  }
+  const r = setup(files).run()
+  assert.deepEqual(r.notes, ["index.md"])
+  assert.equal(r.skipped.length, Object.keys(files).length)
+})
+
+test("連結只保留已發布的筆記，私人欄位與註解不外流", () => {
+  const { run, read } = setup({
+    "posts/a.md": live(
+      "# 大標\n\n[[b|乙]] [[50_Publish/posts/b#節]] [[草稿文]] [[王小明|某人]] [丙](b.md) [外](https://x.tw)\n" +
+        "| [[b\\|表格]] |\n![[草稿文]]%%私人%%<!-- 私人 -->\n```\n%% 保留 [[王小明]]\n```\n",
+      "title: 標題\nproject: 內部代號\n",
+    ),
+    "posts/b.md": live(),
+    "posts/草稿文.md": "---\npublish: true\ndraft: true\n---\n",
+  })
+  const r = run()
+  const text = read("posts/a.md")
+  assert.match(text, /\[\[posts\/b\|乙\]\] \[\[posts\/b#節\]\] 草稿文 某人 \[丙\]\(\/posts\/b\) \[外\]\(https:\/\/x\.tw\)/)
+  assert.match(text, /\| \[\[posts\/b\\\|表格\]\] \|/)
+  assert.match(text, /%% 保留 \[\[王小明\]\]/)
+  assert.doesNotMatch(text, /私人|內部代號|大標|publish|!\[\[/)
+  assert.equal(r.warnings.length, 3)
+})
+
+test("只複製已發布筆記引用的附件，外部附件會警告", () => {
+  const { run, read } = setup({
+    "posts/a.md": live("![[p.png|300]] ![圖](../assets/q%201.png) ![[outside.png]]"),
+    "posts/draft.md": "---\npublish: false\ndraft: true\n---\n![[secret-draft.png]]",
+    "assets/p.png": "P",
+    "assets/q 1.png": "Q",
+    "assets/secret-draft.png": "S",
+  })
+  const r = run()
+  assert.deepEqual(r.attachments.sort(), ["assets/p.png", "assets/q 1.png"])
+  assert.match(read("posts/a.md"), /!\[\[assets\/p\.png\|300\]\] !\[圖\]\(\/assets\/q%201\.png\)/)
+  assert.equal(r.warnings.length, 1)
+})
+
+test("下架會移除；首頁不能發布時中止並保留舊內容", () => {
+  const { source, out, run } = setup({ "a.md": live() })
+  run()
+  fs.writeFileSync(path.join(source, "a.md"), "---\npublish: false\ndraft: false\n---\n")
+  run()
+  assert.ok(!fs.existsSync(path.join(out, "a.md")))
+  fs.rmSync(path.join(source, "index.md"))
+  assert.throws(run, /首頁/)
+  assert.ok(fs.existsSync(path.join(out, "index.md")))
+})
+
+test("自動帶入附件資料夾中被引用的圖片，其他附件不動", () => {
+  const { source, out, read } = setup({
+    "posts/a.md": live(
+      "![[Pasted image 1.png|300]] ![圖](../../90_Meta/attachments/sub/b.png) ![[90_Meta/attachments/sub/b.png]]\n" +
+        "![[same.png]] ![[report.pdf]] ![[某課成績.png]] ![](../../20_Areas/people/face.png) ![[dup.png]]",
+    ),
+    "posts/draft.md": "---\npublish: true\ndraft: true\n---\n![[draft.png]]",
+    "assets/same.png": "PUBLISH",
+  })
+  const attachments = path.join(source, "../attachments")
+  const names = ["Pasted image 1.png", "sub/b.png", "same.png", "report.pdf", "某課成績.png", "face.png", "draft.png", "x/dup.png", "y/dup.png", "unused.png"]
+  for (const n of names) {
+    fs.mkdirSync(path.dirname(path.join(attachments, n)), { recursive: true })
+    fs.writeFileSync(path.join(attachments, n), "META")
+  }
+  const r = sync({ source, out, attachments })
+  assert.deepEqual(r.attachments.sort(), ["assets/same.png", "attachments/Pasted image 1.png", "attachments/sub/b.png"])
+  assert.equal(read("assets/same.png"), "PUBLISH")
+  assert.match(read("posts/a.md"), /!\[\[attachments\/Pasted image 1\.png\|300\]\] !\[圖\]\(\/attachments\/sub\/b\.png\)/)
+  assert.equal(r.warnings.length, 4)
+})
