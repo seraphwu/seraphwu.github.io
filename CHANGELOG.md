@@ -13,6 +13,7 @@
 - `scripts/sync.mjs`：只同步 `publish: true` 且 `draft: false` 的筆記，並擋下疑似機密的檔案；文章引用的 `90_Meta/attachments/` 圖片會自動帶入。
 
 - 文章顯示標籤列；日期改用筆記的 `date` 欄位；隱藏 Properties 框。
+- 字體改用宙黑體 0.0.11：標題 N 版、內文 F 版，昭源黑體備用；由 `scripts/finish.mjs` 在建置後載入。
 
 ### 移除
 - Hugo 產生的首頁、404、RSS、sitemap、標籤與分類頁，改由 Quartz 產生。

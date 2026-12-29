@@ -26,8 +26,8 @@ jobs:
         with:
           quartz-version: 5.6.0
           upload-pages-artifact: false
-      # 舊 Hugo 站的頁面沿用原網址；同名時以 Quartz 產生的為準
-      - run: rsync -a --ignore-existing legacy/ "$OUTPUT/"
+      # 合併舊站頁面並載入字型
+      - run: node scripts/finish.mjs "$OUTPUT"
         env:
           OUTPUT: ${{ steps.quartz.outputs.output }}
       - uses: actions/upload-pages-artifact@v5

@@ -30,12 +30,14 @@ try {
   if (preview) {
     runSync()
     const out = path.join(root, "public")
+    // 與 GitHub Action 相同：以本儲存庫的樣式覆蓋 Quartz 預設檔
+    fs.cpSync(path.join(root, "quartz"), path.join(quartz, "quartz"), { recursive: true })
     execFileSync(
       process.execPath,
       ["quartz/bootstrap-cli.mjs", "build", "-d", path.join(root, "content"), "-C", path.join(root, "quartz.config.yaml"), "-o", out],
       { cwd: quartz, stdio: "inherit" },
     )
-    fs.cpSync(path.join(root, "legacy"), out, { recursive: true, force: false })
+    execFileSync(process.execPath, [path.join(root, "scripts", "finish.mjs"), out], { stdio: "inherit" })
     const handler = createRequire(path.join(quartz, "package.json"))("serve-handler")
     http
       .createServer((req, res) => handler(req, res, { public: out }))

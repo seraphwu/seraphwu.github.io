@@ -1,0 +1,14 @@
+// 宙黑體（OFL-1.1，https://github.com/chiron-fonts/zev-hei-tc）：標題用 N 版、內文用 F 版
+// 字型檔由 scripts/finish.mjs 載入（Quartz 不接受在這裡使用 @import）
+
+// 昭源黑體（quartz.config.yaml 的 typography）留作備用字體
+// Quartz 的字型外掛較晚載入，也會直接指定標題字型，所以選擇器要比它優先
+html:root {
+  --titleFont: "ZevHeiTC-N Web", "Chiron Hei HK", sans-serif;
+  --headerFont: "ZevHeiTC-N Web", "Chiron Hei HK", sans-serif;
+  --bodyFont: "ZevHeiTC-F Web", "Chiron Hei HK", sans-serif;
+}
+
+html:root :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--headerFont);
+}
