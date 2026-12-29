@@ -53,7 +53,7 @@ test("連結只保留已發布的筆記，私人欄位與註解不外流", () =>
     "posts/a.md": live(
       "# 大標\n\n[[b|乙]] [[50_Publish/posts/b#節]] [[草稿文]] [[王小明|某人]] [丙](b.md) [外](https://x.tw)\n" +
         "| [[b\\|表格]] |\n![[草稿文]]%%私人%%<!-- 私人 -->\n```\n%% 保留 [[王小明]]\n```\n",
-      "title: 標題\nproject: 內部代號\n",
+      "title: 標題\nproject: 內部代號\ndate: 2024-07-28\ncreated: 2026-12-30T01:00:00\n",
     ),
     "posts/b.md": live(),
     "posts/草稿文.md": "---\npublish: true\ndraft: true\n---\n",
@@ -63,7 +63,8 @@ test("連結只保留已發布的筆記，私人欄位與註解不外流", () =>
   assert.match(text, /\[\[posts\/b\|乙\]\] \[\[posts\/b#節\]\] 草稿文 某人 \[丙\]\(\/posts\/b\) \[外\]\(https:\/\/x\.tw\)/)
   assert.match(text, /\| \[\[posts\/b\\\|表格\]\] \|/)
   assert.match(text, /%% 保留 \[\[王小明\]\]/)
-  assert.doesNotMatch(text, /私人|內部代號|大標|publish|!\[\[/)
+  assert.match(text, /^published: 2024-07-28$/m)
+  assert.doesNotMatch(text, /私人|內部代號|大標|publish:|!\[\[/)
   assert.equal(r.warnings.length, 3)
 })
 

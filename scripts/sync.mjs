@@ -152,6 +152,9 @@ export function sync({ source, out, attachments }) {
     if (h1) text = text.slice(h1[0].length)
     const title = String(fm.title ?? h1?.[1].trim() ?? path.posix.basename(rel, ".md"))
     const clean = Object.fromEntries(KEEP.filter((k) => fm[k] != null).map((k) => [k, fm[k]]))
+    // 網站顯示的日期用 date（業務日期），不受檔案建立或修改時間影響
+    const published = fm.date ?? fm.created
+    if (published != null) clean.published = published
     return { rel, data: `---\n${YAML.stringify({ ...clean, title })}---\n${text}` }
   })
 
