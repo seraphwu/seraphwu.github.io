@@ -4,8 +4,10 @@ aliases: []
 date: 2024-07-28
 created: 2026-12-30T01:36:31
 updated: 2026-12-30T01:55:03
-tags: []
+tags:
+  - Solmag
 description: ""
+published: 2024-07-28
 ---
 
 
