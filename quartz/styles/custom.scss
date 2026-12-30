@@ -158,3 +158,24 @@ body[data-slug="index"] {
   body[data-slug="index"] { .article-title { font-size: 18.5vw; } .contents .lead span { font-size: 9vw; } }
   .callout[data-callout="feature"] { max-width: 24rem; margin: 0 auto 2.5rem; }
 }
+
+// 換頁動畫：首頁的大站名與內頁左上角的小站名互相縮放，其餘淡入淡出。不支援的瀏覽器直接換頁
+// 移動過程只顯示大字的畫面，避免小字放大後模糊、兩層重疊有殘影
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  body:not([data-slug="index"]) .page-title a,
+  body[data-slug="index"] .article-title { view-transition-name: site-name; }
+  ::view-transition-group(site-name) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.65, 0, 0.15, 1); z-index: 1; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; }
+  ::view-transition-old(site-name) { animation: name-out 0.12s 0.48s both; }
+  ::view-transition-new(site-name) { animation: name-in 0.12s 0.48s both; }
+  html:has(body[data-slug="index"]) {
+    &::view-transition-old(site-name) { display: none; }
+    &::view-transition-new(site-name) { animation: none; }
+  }
+}
+@keyframes name-out { to { opacity: 0; } }
+@keyframes name-in { from { opacity: 0; } }
+// 兩個站名的行高一致，縮放時位置才會對齊；::after 補回點選範圍
+.page-title a { position: relative; display: inline-block; line-height: 0.95; &::after { content: ""; position: absolute; inset: -0.75rem 0; } }
+body[data-slug="index"] .article-title { width: fit-content; }

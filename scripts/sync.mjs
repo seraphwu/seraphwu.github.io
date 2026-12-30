@@ -208,6 +208,10 @@ export function sync({ source, out, attachments }) {
   const home = outputs.find((o) => o.rel === "index.md")
   home.text = homepage(home.text, posts, home.lead)
 
+  // 版面標記沒有標題時，Quartz 會補上「Plate」等字樣並出現在搜尋與分享摘要；改放看不見的零寬空格
+  for (const o of outputs)
+    o.text = outsideCode(o.text, (t) => t.replace(/^(> ?\[!(?:plate|deck|feature|pull)[^\]\n]*\])[ \t]*$/gim, "$1 &#8203;"))
+
   // 全部檢查通過才動到輸出資料夾
   fs.rmSync(out, { recursive: true, force: true })
   const dest = (rel) => {
