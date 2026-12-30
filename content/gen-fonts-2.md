@@ -28,3 +28,5 @@ published: 2024-07-28
 字體格式有 ttc / otf ，選擇可以依照下圖參考：
 
 ![](https://i.meee.com.tw/KOh3eGs.jpg)
+
+<nav class="next" aria-label="下一篇"><a href="/livinginmag"><small>下一篇</small>Livinginmag</a></nav>
