@@ -63,10 +63,16 @@ function plateColor(value) {
   if (PLATES.includes(value)) return value
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+const arrow = (rel, label, to) =>
+  `<a rel="${rel}" href="${href(to.rel)}" title="${label}：${esc(to.title)}" tabindex="-1"></a>`
 const day = (d) => (d instanceof Date ? d.toISOString() : String(d ?? "")).slice(0, 10)
-const href = (rel) => esc("/" + encodeURI(rel.replace(/\.md$/i, "")))
+const href = (rel) => (rel === "index.md" ? "/" : esc("/" + encodeURI(rel.replace(/\.md$/i, ""))))
 
-// 首頁：主打文章的左頁大字＋自動目錄，放在第一個 ## 之前。主打預設為最新一篇有 [!plate] 的文章
+// 在左頁裡加上連結（標籤內的文字由樣式產生，搜尋才不會收錄）
+const inPlate = (plate, links) => `${plate}\n>\n> <nav class="flip" aria-hidden="true">${links}</nav>`
+
+// 首頁：左頁大字＋自動目錄，放在第一個 ## 之前。index.md 有自己的 [!plate] 就用它，否則用主打文章的。
+// 主打預設為最新一篇有 [!plate] 的文章
 function homepage(text, posts, wanted) {
   const lead = posts.find((p) => wanted && p.rel === `${wanted}.md`) ?? posts.find((p) => callout("plate", p.text))
   const rows = [...new Set([lead, ...posts])].filter(Boolean).map((p) => {
@@ -76,10 +82,15 @@ function homepage(text, posts, wanted) {
     const time = p.date ? `<time datetime="${p.date}">${p.date.replaceAll("-", ".")}</time>` : ""
     return `<li${p === lead ? ' class="lead"' : ""}><a href="${href(p.rel)}"><span>${esc(p.title)}</span>${img}${time}</a></li>`
   })
-  const plate = lead && callout("plate", lead.text)
+  const own = callout("plate", text)
+  if (own) text = text.replace(own, () => "")
+  const plate = own ?? (lead && callout("plate", lead.text))
   const cut = text.search(/^## /m)
   const [intro, rest] = cut < 0 ? [text, ""] : [text.slice(0, cut), text.slice(cut)]
-  return `${plate ? plate + "\n\n" : ""}${intro.trim()}\n\n<ul class="contents">${rows.join("")}</ul>\n\n${rest}`
+  // 左頁借用主打文章時，點一下就進入那篇；右箭頭到第一篇。目錄已有相同連結，不讓螢幕報讀與 Tab 鍵重複經過
+  const open = own ? "" : `<a href="${lead && href(lead.rel)}" tabindex="-1"></a>`
+  const cover = plate && inPlate(plate, open + (posts[0] ? arrow("next", "下一篇", posts[0]) : ""))
+  return `${cover ? cover + "\n\n" : ""}${intro.trim()}\n\n<ul class="contents">${rows.join("")}</ul>\n\n${rest}`
 }
 
 export function sync({ source, out, attachments }) {
@@ -202,11 +213,19 @@ export function sync({ source, out, attachments }) {
     .filter((o) => o.rel !== "index.md")
     .sort((a, b) => b.date.localeCompare(a.date) || a.rel.localeCompare(b.rel))
   posts.forEach((p, i) => {
-    const next = posts[i + 1]
-    if (next) p.end = `\n\n<nav class="next" aria-label="下一篇"><a href="${href(next.rel)}"><small>下一篇</small>${esc(next.title)}</a></nav>\n`
+    // 首頁當作封面，排在第一篇之前
+    const prev = i ? ["prev", "上一篇", posts[i - 1]] : ["prev", "回到", { rel: "index.md", title: "首頁" }]
+    p.near = [prev, ["next", "下一篇", posts[i + 1]]].filter(([, , to]) => to)
+    const links = p.near.map(([rel, label, to]) => `<a rel="${rel}" href="${href(to.rel)}"><small>${label}</small>${esc(to.title)}</a>`)
+    if (links.length) p.end = `\n\n<nav class="turn" aria-label="上下篇">${links.join("")}</nav>\n`
   })
   const home = outputs.find((o) => o.rel === "index.md")
   home.text = homepage(home.text, posts, home.lead)
+  // 左頁的左右箭頭（首頁已取用過原文，所以放在後面）
+  for (const p of posts) {
+    const plate = p.near.length && callout("plate", p.text)
+    if (plate) p.text = p.text.replace(plate, () => inPlate(plate, p.near.map((n) => arrow(...n)).join("")))
+  }
 
   // 版面標記沒有標題時，Quartz 會補上「Plate」等字樣並出現在搜尋與分享摘要；改放看不見的零寬空格
   for (const o of outputs)

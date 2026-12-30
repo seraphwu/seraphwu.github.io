@@ -125,11 +125,15 @@ test("首頁自動產生目錄：主打在前、其餘依日期，文末接下�
   })
   run()
   const home = read("index.md")
-  assert.match(home, /> \[!plate\] &#8203;\n> 乙句\n\n你好\n\n<ul class="contents"><li class="lead"><a href="\/b"><span>B<\/span><img src="https:\/\/x\.tw\/b\.png" alt="圖說"><time/)
+  assert.match(home, /> \[!plate\] &#8203;\n> 乙句\n>\n> <nav class="flip" aria-hidden="true"><a href="\/b" tabindex="-1"><\/a><a rel="next" href="\/c"[^>]*><\/a><\/nav>\n\n你好\n\n<ul class="contents"><li class="lead"><a href="\/b"><span>B<\/span><img src="https:\/\/x\.tw\/b\.png" alt="圖說"><time/)
   assert.match(home, /href="\/c".*href="\/a"><span>A&#60;1&#62;.*<\/ul>\n\n## 舊文章/)
   assert.match(read("a.md"), /<span class="note">（按：註）<\/span>`（按：碼）`/)
   assert.match(read("c.md"), /下一篇<\/small>A&#60;1&#62;/)
-  assert.doesNotMatch(read("b.md"), /class="next"/)
+  assert.match(read("c.md"), /<a rel="prev" href="\/"><small>回到<\/small>首頁<\/a>/)
+  assert.doesNotMatch(read("c.md"), /class="flip"/)
+  assert.match(read("a.md"), /甲句\n>\n> <nav class="flip" aria-hidden="true"><a rel="prev" href="\/c"[^>]*><\/a><a rel="next" href="\/b"/)
+  assert.match(read("b.md"), /class="turn"[^]*上一篇<\/small>A&#60;1&#62;/)
+  assert.doesNotMatch(read("b.md"), /rel="next"/)
 })
 
 test("左頁底色：名稱保留、色碼統一格式、寫錯用預設色並警告", () => {
@@ -137,7 +141,7 @@ test("左頁底色：名稱保留、色碼統一格式、寫錯用預設色並�
   const { run, read } = setup({ "a.md": plate("indigo"), "b.md": plate("#8A2B2B"), "c.md": plate("fc0"), "d.md": plate("red") })
   const { warnings } = run()
   assert.match(read("a.md"), /> \[!plate\|indigo\]/)
-  assert.match(read("b.md"), /> \[!plate\|8a2b2b\] &#8203;\n> 句\n\n`\[!plate\|#abc\]`/)
+  assert.match(read("b.md"), /> \[!plate\|8a2b2b\] &#8203;\n> 句\n>\n> <nav[^\n]*\n\n`\[!plate\|#abc\]`/)
   assert.match(read("c.md"), /> \[!plate\|ffcc00\]/)
   assert.match(read("d.md"), /> \[!plate\]/)
   assert.equal(warnings.length, 1)
@@ -153,4 +157,15 @@ test("建置收尾：自訂底色配上看得清楚的文字色", () => {
   assert.match(a, /style="--plate:#8a2b2b;--plate-ink:#f3f1e7"/)
   assert.match(b, /style="--plate:#ffcc00;--plate-ink:#14110f"/)
   assert.equal(c, tag("indigo"))
+})
+
+test("首頁有自己的 [!plate] 時取代主打文章的左頁", () => {
+  const { run, read } = setup({
+    "index.md": live("> [!plate|#a33]\n> 封面句\n\n你好\n", "title: 首頁\n"),
+    "a.md": live("> [!plate]\n> 甲句\n", "title: A\ndate: 2025-01-01\n"),
+  })
+  run()
+  const home = read("index.md")
+  assert.equal(home.match(/\[!plate/g).length, 1)
+  assert.match(home, /\[!plate\|aa3333\] &#8203;\n> 封面句\n>\n> <nav class="flip" aria-hidden="true"><a rel="next" href="\/a"[^>]*><\/a><\/nav>\n\n你好/)
 })
