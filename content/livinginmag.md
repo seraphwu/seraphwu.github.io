@@ -26,4 +26,4 @@ published: 2024-07-28
 [@livinginmag](https://instagram.com/livinginmag "生活中")
 
 
-<nav class="next" aria-label="下一篇"><a href="/solmag-reading"><small>下一篇</small>Solmag Reading~</a></nav>
+<nav class="next" aria-label="下一篇"><a href="/solmag-reading"><small>下一篇</small>一個人大丈夫</a></nav>
