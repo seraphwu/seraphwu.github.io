@@ -3,13 +3,13 @@ title: 楓泉等寬 月 · Maple Mono NF GenSen
 aliases: []
 date: 2026-12-01
 created: 2026-12-30T16:21:35
-updated: 2026-12-30T16:34:09
+updated: 2026-12-30T16:41:16
 tags:
   - fonts
 description: ""
 published: 2026-12-01
 ---
-> [!plate] &#8203;
+> [!plate|ee6c4c] &#8203;
 > 楓泉等寬 月
 >
 > <nav class="flip" aria-hidden="true"><a rel="prev" href="/" title="回到：首頁" tabindex="-1"></a><a rel="next" href="/gen-fonts-2" title="下一篇：源系列字體 2.0 釋出" tabindex="-1"></a></nav>
