@@ -216,3 +216,6 @@ html:has(body[data-slug="index"]) {
 // 兩個站名的行高一致，縮放時位置才會對齊；::after 補回點選範圍
 .page-title a { position: relative; display: inline-block; line-height: 0.95; &::after { content: ""; position: absolute; inset: -0.75rem 0; } }
 body[data-slug="index"] .article-title { width: fit-content; }
+
+// 標籤頁清單：日期固定一行，欄寬一致讓標題對齊
+li.section-li > .section .meta { min-width: 7.5em; white-space: nowrap; }
