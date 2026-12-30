@@ -4,6 +4,7 @@
 ;(() => {
   const root = document.documentElement
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+  const spread = matchMedia("(width > 800px)") // 左右頁並排
   const siteName = () =>
     document
       .querySelector(document.body.dataset.slug === "index" ? ".article-title" : ".page-title a")
@@ -30,18 +31,21 @@
       const from = siteName()
       const before = plate()
       let to
-      // 上下篇：左頁往左或往右滑，方向由 custom.scss 讀取
+      // 上下篇：左右頁並排且兩篇都有左頁時，沿摺線翻頁；否則左頁往左或往右滑。動畫寫在 custom.scss
       if (/^(prev|next)$/.test(a.rel)) root.dataset.turn = a.rel
       else delete root.dataset.turn
+      root.toggleAttribute("data-paper", !!(root.dataset.turn && before && spread.matches))
       const turn = document.startViewTransition(async () => {
         await window.spaNavigate(url)
         to = siteName()
         // 首頁借用同一篇的左頁時，內容一樣就不滑動
-        if (plate() === before) delete root.dataset.turn
+        const after = plate()
+        if (after === before) delete root.dataset.turn
+        if (!after || after === before) root.removeAttribute("data-paper")
       })
       turn.ready
         .then(() => {
-          if (!from || !to || Math.abs(from.width - to.width) < 1) return
+          if (root.hasAttribute("data-paper") || !from || !to || Math.abs(from.width - to.width) < 1) return
           // 只動 transform，不逐格重算寬高
           root.animate(
             { transform: [`translate(${from.x}px, ${from.y}px) scale(${from.width / to.width})`, `translate(${to.x}px, ${to.y}px)`] },

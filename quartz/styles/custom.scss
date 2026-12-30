@@ -125,7 +125,12 @@ body { font: 450 1.125rem/1.9 var(--bodyFont); }
 @media (width > 800px) {
   body:has(.center .callout[data-callout="plate"]) .page[data-frame] { margin-left: 38vw; }
   .center .callout[data-callout="plate"] { position: fixed; inset: 0 auto 0 0; width: 38vw; z-index: 2; }
-  .callout[data-callout="feature"] { float: right; width: clamp(13rem, 24vw, 23rem); margin: 0 0 2rem clamp(2rem, 4vw, 4rem); }
+}
+// 主圖：照文章裡的書寫位置排列
+.callout[data-callout="feature"] { max-width: 23rem; margin: 2.5rem 0; }
+// [!feature|right]：夠寬時靠右，和後面的文字並排
+@media (width > 800px) {
+  .callout[data-callout="feature"][data-callout-metadata~="right"] { float: right; width: clamp(13rem, 24vw, 23rem); margin: 0 0 2rem clamp(2rem, 4vw, 4rem); }
 }
 .callout[data-callout="feature"] img { display: block; width: 100%; margin: 0; border-radius: 0; }
 
@@ -203,6 +208,25 @@ html[data-turn="prev"] {
   &::view-transition-old(plate) { animation: plate-to-right 0.5s cubic-bezier(0.65, 0, 0.15, 1) both; }
   &::view-transition-new(plate) { animation: plate-from-left 0.5s cubic-bezier(0.65, 0, 0.15, 1) both; }
 }
+// 左右頁並排時，上下篇改成沿摺線（38vw）翻頁：前半掀起到直立，後半換另一面蓋下，左右頁寬度不同也接得上
+html[data-paper] {
+  --shade: 0.72;
+  &[saved-theme="dark"] { --shade: 1.35; } // 深色底變暗看不出來，改成變亮
+  &::view-transition-group(plate) { overflow: visible; }
+  &::view-transition-old(root), &::view-transition-new(root) { animation: none; mix-blend-mode: normal; transform-origin: 38vw 50%; }
+  &::view-transition-old(plate), &::view-transition-new(plate) { animation: none; mix-blend-mode: normal; transform-origin: 100% 50%; }
+}
+html[data-paper] :is(.page-title a, .article-title) { view-transition-name: none !important; } // 站名印在紙上，跟著一起翻
+html[data-paper][data-turn="next"] {
+  &::view-transition-old(root) { z-index: 1; clip-path: inset(0 0 0 38vw); animation: right-lift 0.35s ease-in both; }
+  &::view-transition-new(plate) { animation: left-lift 0.35s 0.35s ease-in reverse both; }
+}
+html[data-paper][data-turn="prev"] {
+  &::view-transition-old(plate) { z-index: 1; animation: left-lift 0.35s ease-in both; }
+  &::view-transition-new(root) { clip-path: inset(0 0 0 38vw); animation: right-lift 0.35s 0.35s ease-in reverse both; }
+}
+@keyframes right-lift { from { transform: perspective(200vw) rotateY(0); filter: brightness(1); } to { transform: perspective(200vw) rotateY(-90deg); filter: brightness(var(--shade)); } }
+@keyframes left-lift { from { transform: perspective(200vw) rotateY(0); filter: brightness(1); } to { transform: perspective(200vw) rotateY(90deg); filter: brightness(0.72); } }
 @keyframes plate-to-left { to { transform: translateX(-100%); } }
 @keyframes plate-to-right { to { transform: translateX(100%); } }
 @keyframes plate-from-left { from { transform: translateX(-100%); } }

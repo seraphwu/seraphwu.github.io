@@ -120,7 +120,7 @@ test("首頁自動產生目錄：主打在前、其餘依日期，文末接下�
   const { run, read } = setup({
     "index.md": live("你好\n\n## 舊文章\n\n- 甲\n", "title: 首頁\nlead: b\n"),
     "a.md": live("> [!plate|indigo]\n> 甲句\n\n內文（按：註）`（按：碼）`", "title: A<1>\ndate: 2025-01-01\n"),
-    "b.md": live("> [!plate]\n> 乙句\n\n> [!feature]\n> ![圖說](https://x.tw/b.png)\n\n內文", "title: B\ndate: 2024-01-01\n"),
+    "b.md": live("> [!plate]\n> 乙句\n\n> [!feature|right]\n> ![圖說](https://x.tw/b.png)\n\n內文", "title: B\ndate: 2024-01-01\n"),
     "c.md": live("", "title: C\ndate: 2026-01-01\n"),
   })
   run()
