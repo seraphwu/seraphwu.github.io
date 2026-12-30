@@ -62,7 +62,7 @@ body { font: 450 1.125rem/1.9 var(--bodyFont); }
   flex: 1;
   > .markdown-rendered { min-height: 100%; display: flow-root; }
   p, ul, ol, h2, h3, h4 { max-width: 33rem; }
-  p { margin: 0 0 1.6em; line-height: 1.9; text-align: justify; }
+  p { margin: 0 0 1.6em; line-height: 1.9; text-align: justify; &:has(a) { text-align: start; } } // 長網址換行時，左右對齊會把前面的字撐開
   a { font-weight: inherit; background: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; &:hover { text-decoration-thickness: 3px; } }
   // 一般引文就是放大的引言
   blockquote:not(.callout) {
