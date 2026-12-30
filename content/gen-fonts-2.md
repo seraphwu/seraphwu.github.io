@@ -12,6 +12,8 @@ published: 2024-07-28
 
 > [!plate|cccccc] &#8203;
 > 源系列字體
+>
+> <nav class="flip" aria-hidden="true"><a rel="prev" href="/maple-mono-nf-gensen" title="上一篇：楓泉等寬 月 · Maple Mono NF GenSen" tabindex="-1"></a><a rel="next" href="/livinginmag" title="下一篇：Livinginmag" tabindex="-1"></a></nav>
 ## 源系列字體
 
 颱風天時，源系列字體更新 2.0。
@@ -31,4 +33,4 @@ published: 2024-07-28
 
 ![](https://i.meee.com.tw/KOh3eGs.jpg)
 
-<nav class="next" aria-label="下一篇"><a href="/livinginmag"><small>下一篇</small>Livinginmag</a></nav>
+<nav class="turn" aria-label="上下篇"><a rel="prev" href="/maple-mono-nf-gensen"><small>上一篇</small>楓泉等寬 月 · Maple Mono NF GenSen</a><a rel="next" href="/livinginmag"><small>下一篇</small>Livinginmag</a></nav>

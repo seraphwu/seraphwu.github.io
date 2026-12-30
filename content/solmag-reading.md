@@ -3,7 +3,7 @@ title: 一個人大丈夫
 aliases: []
 date: 2020-06-12
 created: 2020-06-12T21:26:00
-updated: 2026-12-30T15:24:02
+updated: 2026-12-30T15:33:26
 tags:
   - Solmag
 description: ""
@@ -12,6 +12,8 @@ published: 2020-06-12
 
 > [!plate|indigo] &#8203;
 > 一個人大丈夫
+>
+> <nav class="flip" aria-hidden="true"><a rel="prev" href="/livinginmag" title="上一篇：Livinginmag" tabindex="-1"></a></nav>
 
 > [!deck] &#8203;
 > 《一個人大丈夫 微型出版的工作之道》
@@ -40,7 +42,7 @@ published: 2020-06-12
 
 這裡面有為了孩子、跟志同道合的人一起成立然後各自分開、有為了研究進而成了出版人………各種故事各種不同。重點，大丈夫。
 
->「生命會找到自己的出路」life will find its way out
+>「生命會找到自己的出路」<small>life will find its way out</small>
 > －《侏儸紀公園》
 
 所以開心享受著。週末的兩天，閱讀這本書，看看遊走工作、生活的幾個人的那些事。
@@ -51,3 +53,6 @@ published: 2020-06-12
 > 必須花時間才能實現的』
 
 週五晚，一起閱讀吧。
+
+
+<nav class="turn" aria-label="上下篇"><a rel="prev" href="/livinginmag"><small>上一篇</small>Livinginmag</a></nav>
