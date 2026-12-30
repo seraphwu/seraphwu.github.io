@@ -15,3 +15,24 @@ if (sheets.length !== 1) throw new Error(`應該只有一個 index 樣式檔，�
 const css = path.join(out, sheets[0])
 const imports = ["n", "f"].map((v) => `@import url("${cdn}/zevheitc_${v}.css");\n`).join("")
 fs.writeFileSync(css, imports + fs.readFileSync(css, "utf8"))
+
+// 左頁自訂色碼：寫成行內樣式，文字取對比較高的深色或淺色
+const luminance = (hex) =>
+  [0, 2, 4]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
+const [dark, light] = ["14110f", "f3f1e7"]
+const ink = (hex) => {
+  const [bg, d, l] = [hex, dark, light].map((h) => luminance(h) + 0.05)
+  return bg / d >= l / bg ? dark : light
+}
+for (const f of fs.readdirSync(out, { recursive: true }).filter((f) => f.endsWith(".html"))) {
+  const file = path.join(out, f)
+  const html = fs.readFileSync(file, "utf8")
+  const styled = html.replace(
+    /(<div[^>]*data-callout="plate"[^>]*data-callout-metadata="([\da-f]{6})")/g,
+    (_, tag, hex) => `${tag} style="--plate:#${hex};--plate-ink:#${ink(hex)}"`,
+  )
+  if (styled !== html) fs.writeFileSync(file, styled)
+}

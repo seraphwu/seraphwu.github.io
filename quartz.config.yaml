@@ -4,11 +4,46 @@ configuration:
   locale: zh-TW
   baseUrl: seraphwu.github.io
   analytics: null
+  enablePopovers: false
   theme:
+    colors:
+      lightMode:
+        light: "#fdfdfb"
+        lightgray: "#dedbd6"
+        gray: "#66605b"
+        darkgray: "#14110f"
+        dark: "#14110f"
+        secondary: "#14110f"
+        tertiary: "#66605b"
+      darkMode:
+        light: "#151413"
+        lightgray: "#3a3734"
+        gray: "#a8a099"
+        darkgray: "#f1eeea"
+        dark: "#f1eeea"
+        secondary: "#f1eeea"
+        tertiary: "#a8a099"
     typography:
       header: Chiron Hei HK
       body: Chiron Hei HK
 plugins:
+  - source: "@quartz-community/explorer"
+    enabled: false
+  - source: "@quartz-community/graph"
+    enabled: false
+  - source: "@quartz-community/backlinks"
+    enabled: false
+  - source: "@quartz-community/breadcrumbs"
+    enabled: false
+  - source: "@quartz-community/reader-mode"
+    enabled: false
+  - source: "@quartz-community/table-of-contents"
+    enabled: false
+  - source: "@quartz-community/spacer"
+    enabled: false
+  - source: "@quartz-community/content-meta"
+    options:
+      showReadingTime: false
   - source: "@quartz-community/created-modified-date"
     options:
       defaultDateType: published

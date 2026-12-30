@@ -52,6 +52,36 @@ const decode = (s) => {
   }
 }
 
+// 雜誌版面：從筆記取出 callout 區塊（例如 [!plate]、[!feature]），給首頁重複使用
+const callout = (type, text) =>
+  text.match(new RegExp(`^> ?\\[!${type}[^\\n]*(?:\\n>[^\\n]*)*`, "mi"))?.[0]
+// 左頁底色：custom.scss 裡的固定名稱，或色碼（#8a2b2b、#a33）。色碼去掉 # 再輸出，避免被當成標籤；顏色由 finish.mjs 套用
+const PLATES = ["indigo", "forest", "ink"]
+function plateColor(value) {
+  const hex = value.match(/^#?([\da-f]{6}|[\da-f]{3})$/i)?.[1].toLowerCase()
+  if (hex) return hex.length === 3 ? hex.replace(/./g, "$&$&") : hex
+  if (PLATES.includes(value)) return value
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+const day = (d) => (d instanceof Date ? d.toISOString() : String(d ?? "")).slice(0, 10)
+const href = (rel) => esc("/" + encodeURI(rel.replace(/\.md$/i, "")))
+
+// 首頁：主打文章的左頁大字＋自動目錄，放在第一個 ## 之前。主打預設為最新一篇有 [!plate] 的文章
+function homepage(text, posts, wanted) {
+  const lead = posts.find((p) => wanted && p.rel === `${wanted}.md`) ?? posts.find((p) => callout("plate", p.text))
+  const rows = [...new Set([lead, ...posts])].filter(Boolean).map((p) => {
+    const image = p === lead && callout("feature", p.text)?.match(/!\[([^\]]*)\]\(<?([^)\s>]+)|!\[\[([^\]|]+)/)
+    const src = image && (image[2] ?? "/" + encodeURI(image[3]))
+    const img = image ? `<img src="${esc(src)}" alt="${esc(image[1] ?? "")}">` : ""
+    const time = p.date ? `<time datetime="${p.date}">${p.date.replaceAll("-", ".")}</time>` : ""
+    return `<li${p === lead ? ' class="lead"' : ""}><a href="${href(p.rel)}"><span>${esc(p.title)}</span>${img}${time}</a></li>`
+  })
+  const plate = lead && callout("plate", lead.text)
+  const cut = text.search(/^## /m)
+  const [intro, rest] = cut < 0 ? [text, ""] : [text.slice(0, cut), text.slice(cut)]
+  return `${plate ? plate + "\n\n" : ""}${intro.trim()}\n\n<ul class="contents">${rows.join("")}</ul>\n\n${rest}`
+}
+
 export function sync({ source, out, attachments }) {
   const files = [...walk(source)].map((real) => ({ real, rel: nfc(real) }))
   const shared = attachments
@@ -150,13 +180,33 @@ export function sync({ source, out, attachments }) {
     // 網站會用 title 顯示大標，移除內文開頭的 H1 以免出現兩次
     const h1 = text.match(/^\s*# +([^\n]+)\n?/)
     if (h1) text = text.slice(h1[0].length)
+    // 「（按：……）」在寬螢幕會排到欄外
+    text = outsideCode(text, (t) =>
+      t
+        .replace(/（按：[^（）\n]*）/g, '<span class="note">$&</span>')
+        .replace(/^(> ?\[!plate)\|([^\]\n]*)\]/gim, (_, head, value) => {
+          const color = plateColor(value.trim())
+          if (!color) warnings.push(`${rel}：左頁底色「${value}」不是固定名稱或色碼，已改用預設色`)
+          return color ? `${head}|${color}]` : `${head}]`
+        }),
+    )
     const title = String(fm.title ?? h1?.[1].trim() ?? path.posix.basename(rel, ".md"))
     const clean = Object.fromEntries(KEEP.filter((k) => fm[k] != null).map((k) => [k, fm[k]]))
     // 網站顯示的日期用 date（業務日期），不受檔案建立或修改時間影響
     const published = fm.date ?? fm.created
     if (published != null) clean.published = published
-    return { rel, data: `---\n${YAML.stringify({ ...clean, title })}---\n${text}` }
+    return { rel, title, text, lead: fm.lead, date: day(published), meta: { ...clean, title } }
   })
+
+  const posts = outputs
+    .filter((o) => o.rel !== "index.md")
+    .sort((a, b) => b.date.localeCompare(a.date) || a.rel.localeCompare(b.rel))
+  posts.forEach((p, i) => {
+    const next = posts[i + 1]
+    if (next) p.end = `\n\n<nav class="next" aria-label="下一篇"><a href="${href(next.rel)}"><small>下一篇</small>${esc(next.title)}</a></nav>\n`
+  })
+  const home = outputs.find((o) => o.rel === "index.md")
+  home.text = homepage(home.text, posts, home.lead)
 
   // 全部檢查通過才動到輸出資料夾
   fs.rmSync(out, { recursive: true, force: true })
@@ -165,7 +215,7 @@ export function sync({ source, out, attachments }) {
     fs.mkdirSync(path.dirname(f), { recursive: true })
     return f
   }
-  for (const o of outputs) fs.writeFileSync(dest(o.rel), o.data)
+  for (const o of outputs) fs.writeFileSync(dest(o.rel), `---\n${YAML.stringify(o.meta)}---\n${o.text}${o.end ?? ""}`)
   for (const [rel, real] of copies) fs.copyFileSync(real, dest(rel))
   return { notes: outputs.map((o) => o.rel), attachments: [...copies.keys()], skipped, warnings }
 }

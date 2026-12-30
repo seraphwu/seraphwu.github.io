@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -113,4 +114,43 @@ test("自動帶入附件資料夾中被引用的圖片，其他附件不動", ()
   assert.equal(read("assets/same.png"), "PUBLISH")
   assert.match(read("posts/a.md"), /!\[\[attachments\/Pasted image 1\.png\|300\]\] !\[圖\]\(\/attachments\/sub\/b\.png\)/)
   assert.equal(r.warnings.length, 4)
+})
+
+test("首頁自動產生目錄：主打在前、其餘依日期，文末接下一篇", () => {
+  const { run, read } = setup({
+    "index.md": live("你好\n\n## 舊文章\n\n- 甲\n", "title: 首頁\nlead: b\n"),
+    "a.md": live("> [!plate|indigo]\n> 甲句\n\n內文（按：註）`（按：碼）`", "title: A<1>\ndate: 2025-01-01\n"),
+    "b.md": live("> [!plate]\n> 乙句\n\n> [!feature]\n> ![圖說](https://x.tw/b.png)\n\n內文", "title: B\ndate: 2024-01-01\n"),
+    "c.md": live("", "title: C\ndate: 2026-01-01\n"),
+  })
+  run()
+  const home = read("index.md")
+  assert.match(home, /> \[!plate\]\n> 乙句\n\n你好\n\n<ul class="contents"><li class="lead"><a href="\/b"><span>B<\/span><img src="https:\/\/x\.tw\/b\.png" alt="圖說"><time/)
+  assert.match(home, /href="\/c".*href="\/a"><span>A&#60;1&#62;.*<\/ul>\n\n## 舊文章/)
+  assert.match(read("a.md"), /<span class="note">（按：註）<\/span>`（按：碼）`/)
+  assert.match(read("c.md"), /下一篇<\/small>A&#60;1&#62;/)
+  assert.doesNotMatch(read("b.md"), /class="next"/)
+})
+
+test("左頁底色：名稱保留、色碼統一格式、寫錯用預設色並警告", () => {
+  const plate = (c) => live(`> [!plate|${c}]\n> 句\n\n\`[!plate|#abc]\``)
+  const { run, read } = setup({ "a.md": plate("indigo"), "b.md": plate("#8A2B2B"), "c.md": plate("fc0"), "d.md": plate("red") })
+  const { warnings } = run()
+  assert.match(read("a.md"), /> \[!plate\|indigo\]/)
+  assert.match(read("b.md"), /> \[!plate\|8a2b2b\]\n> 句\n\n`\[!plate\|#abc\]`/)
+  assert.match(read("c.md"), /> \[!plate\|ffcc00\]/)
+  assert.match(read("d.md"), /> \[!plate\]/)
+  assert.equal(warnings.length, 1)
+})
+
+test("建置收尾：自訂底色配上看得清楚的文字色", () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "finish-"))
+  const tag = (c) => `<div class="callout plate" data-callout="plate" data-callout-metadata="${c}">`
+  fs.writeFileSync(path.join(out, "index.css"), "")
+  fs.writeFileSync(path.join(out, "x.html"), ["8a2b2b", "ffcc00", "indigo"].map(tag).join("\n"))
+  execFileSync(process.execPath, [path.join(import.meta.dirname, "finish.mjs"), out])
+  const [a, b, c] = fs.readFileSync(path.join(out, "x.html"), "utf8").split("\n")
+  assert.match(a, /style="--plate:#8a2b2b;--plate-ink:#f3f1e7"/)
+  assert.match(b, /style="--plate:#ffcc00;--plate-ink:#14110f"/)
+  assert.equal(c, tag("indigo"))
 })
