@@ -159,20 +159,17 @@ body[data-slug="index"] {
   .callout[data-callout="feature"] { max-width: 24rem; margin: 0 auto 2.5rem; }
 }
 
-// 換頁動畫：首頁的大站名與內頁左上角的小站名互相縮放，其餘淡入淡出。不支援的瀏覽器直接換頁
+// 換頁動畫：首頁的大站名與內頁左上角的小站名互相縮放，其餘淡入淡出。縮放由 scripts/page-turn.js 執行
 // 移動過程只顯示大字的畫面，避免小字放大後模糊、兩層重疊有殘影
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  body:not([data-slug="index"]) .page-title a,
-  body[data-slug="index"] .article-title { view-transition-name: site-name; }
-  ::view-transition-group(site-name) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.65, 0, 0.15, 1); z-index: 1; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; }
-  ::view-transition-old(site-name) { animation: name-out 0.12s 0.48s both; }
-  ::view-transition-new(site-name) { animation: name-in 0.12s 0.48s both; }
-  html:has(body[data-slug="index"]) {
-    &::view-transition-old(site-name) { display: none; }
-    &::view-transition-new(site-name) { animation: none; }
-  }
+body:not([data-slug="index"]) .page-title a,
+body[data-slug="index"] .article-title { view-transition-name: site-name; }
+::view-transition-group(site-name) { animation: none; transform-origin: 0 0; z-index: 1; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+::view-transition-old(site-name) { animation: name-out 0.1s 0.4s both; }
+::view-transition-new(site-name) { animation: name-in 0.1s 0.4s both; }
+html:has(body[data-slug="index"]) {
+  &::view-transition-old(site-name) { display: none; }
+  &::view-transition-new(site-name) { animation: none; }
 }
 @keyframes name-out { to { opacity: 0; } }
 @keyframes name-in { from { opacity: 0; } }

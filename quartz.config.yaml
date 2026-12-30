@@ -5,7 +5,6 @@ configuration:
   baseUrl: seraphwu.github.io
   analytics: null
   enablePopovers: false
-  enableSPA: false # 換頁動畫使用瀏覽器內建的跨頁轉場，需要真正換頁
   theme:
     colors:
       lightMode:

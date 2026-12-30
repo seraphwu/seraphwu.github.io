@@ -27,6 +27,7 @@ const ink = (hex) => {
   const [bg, d, l] = [hex, dark, light].map((h) => luminance(h) + 0.05)
   return bg / d >= l / bg ? dark : light
 }
+const turn = fs.readFileSync(path.join(import.meta.dirname, "page-turn.js"), "utf8")
 for (const f of fs.readdirSync(out, { recursive: true }).filter((f) => f.endsWith(".html"))) {
   const file = path.join(out, f)
   const html = fs.readFileSync(file, "utf8")
@@ -34,5 +35,7 @@ for (const f of fs.readdirSync(out, { recursive: true }).filter((f) => f.endsWit
     /(<div[^>]*data-callout="plate"[^>]*data-callout-metadata="([\da-f]{6})")/g,
     (_, tag, hex) => `${tag} style="--plate:#${hex};--plate-ink:#${ink(hex)}"`,
   )
+    // 換頁動畫只放進 Quartz 產生的頁面；data-persist 讓站內切換時不重複執行
+    .replace(/<\/head>/, (end) => (/<meta name="generator" content="Quartz"/.test(html) ? `<script data-persist>${turn}</script>${end}` : end))
   if (styled !== html) fs.writeFileSync(file, styled)
 }
