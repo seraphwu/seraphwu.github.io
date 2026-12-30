@@ -3,13 +3,15 @@ title: 源系列字體 2.0 釋出
 aliases: []
 date: 2024-07-28
 created: 2026-12-30T02:00:42
-updated: 2026-12-30T14:44:05
+updated: 2026-12-30T15:14:14
 tags:
   - fonts
 description: ""
 published: 2024-07-28
 ---
 
+> [!plate|cccccc] &#8203;
+> 源系列字體更新
 ## 源系列字體
 
 颱風天時，源系列字體更新 2.0。
