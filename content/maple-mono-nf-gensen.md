@@ -12,7 +12,7 @@ published: 2026-12-01
 > [!plate|ee6c4c] &#8203;
 > 楓泉等寬 月
 >
-> <nav class="flip" aria-hidden="true"><a rel="prev" href="/2026" title="上一篇：2026" tabindex="-1"></a><a rel="next" href="/gen-fonts-2" title="下一篇：源系列字體 2.0 釋出" tabindex="-1"></a></nav>
+> <nav class="flip" aria-hidden="true"><a rel="prev" href="/byebye2026" title="上一篇：2026" tabindex="-1"></a><a rel="next" href="/gen-fonts-2" title="下一篇：源系列字體 2.0 釋出" tabindex="-1"></a></nav>
 # 楓泉等寬 月 · Maple Mono NF GenSen
 
 ![[assets/maple-mono-nf-gensen.png]]
@@ -30,4 +30,4 @@ published: 2026-12-01
 
 
 
-<nav class="turn" aria-label="上下篇"><a rel="prev" href="/2026"><small>上一篇</small>2026</a><a rel="next" href="/gen-fonts-2"><small>下一篇</small>源系列字體 2.0 釋出</a></nav>
+<nav class="turn" aria-label="上下篇"><a rel="prev" href="/byebye2026"><small>上一篇</small>2026</a><a rel="next" href="/gen-fonts-2"><small>下一篇</small>源系列字體 2.0 釋出</a></nav>
